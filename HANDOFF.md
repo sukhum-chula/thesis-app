@@ -16,6 +16,13 @@ email-redirect safety net).
   (11 defenses → 15 steps; the one-off script was deleted afterwards, per the convention below). A
   defense built before it can no longer exist. The live site is **https://thesis-app-tau.vercel.app** —
   `thesis-app.vercel.app` is someone else's Vercel project, not this app.
+
+Live DB state, checked 2026-12-01 (after the migration): 69 users (1 SUPER_ADMIN, 2 ADMIN,
+35 PROFESSOR, 16 EXTERNAL, 15 STUDENT), 180 uploads, 930 notifications, no EXTERNAL-account
+requests, and 28 submissions — 15 PROPOSAL (14 `COMPLETED`, 1 `IN_PROGRESS`) and 13 THESIS_DEFENSE
+(10 `IN_PROGRESS`, 2 `DRAFT`, 1 `CANCELLED`; none completed yet). These are real users — the test
+accounts and test submissions listed here before (นางสาวสมร สะสมทรัพย์, นายสมชาย ตั้งใจดี, the
+`sukhum.s+…` accounts) no longer exist, so the bullets below that mention them are history.
 - **The two open submissions were moved onto the 2026-10-10 signing order on 2026-10-11** (by a
   one-off script, since deleted). นายสมชาย's proposal rows 5–9 were rewritten in place (none had
   been acted on). In the defense, rows 9 (head, APPROVED) and 10 (exam committee, REJECTED) swapped
