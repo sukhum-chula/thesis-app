@@ -67,15 +67,17 @@ accounts and test submissions listed here before (นางสาวสมร �
 
 | | |
 | --- | --- |
-| Local checkout | `C:\Users\lenovo\Desktop\Grad Tracking System\thesis-app` (if `next dev` panics with "Next.js package not found" after moving the folder, delete the copied `.next/`) |
+| Local checkout | `~/thesis-app` (Ubuntu, Node 24 via nvm — `nvm use 24`; moved from Windows 2026-12-01) (if `next dev` panics with "Next.js package not found" after moving the folder, delete the copied `.next/`) |
 | `origin` | `https://github.com/sukhum-chula/thesis-app` |
 | `upstream` | `https://github.com/Jukkruu/thesis-app` (original author, read-only reference) |
 | Vercel | `thesis-app` under account `sukhums-4319` — auto-deploys on push to `main`; live at https://thesis-app-tau.vercel.app |
+| Backups | `~/thesis-app-backups/` (outside the repo on purpose) — DB dumps + storage files taken for the Nov 2026 defense-step removal; a rollback copy only, not test data |
 | Supabase | `tluqclmgbnciymxzknhh` (`ap-southeast-1`). The previous owner's project `jttfcoisygcqqshghkmn` is paused, not deleted — **still needs retiring** (revoke its service-role key, then delete it). |
 
-Not part of the app: the Thai PDF form templates one level up in `Grad Tracking System\` (`บ.วศ.1ก`,
-`บ.2`, `บ.3`, `บ.4`, exam-result form) and the git-ignored `dataset/` folder (source PDFs/XLSX with
-real student and faculty data) — keep both, never commit `dataset/`.
+Not part of the app: the department's Thai form templates in the git-ignored `archive/forms/`
+(`บ.วศ.1ก`, `บ.2`, `บ.3`, `บ.4`, exam-result form; two are filled-in examples with a real student's
+name) and the git-ignored `dataset/` folder (source PDFs/XLSX with real student and faculty data) —
+keep both, never commit either.
 
 `docs/user-manual-th-YYYY-MM.pdf` (one PDF per edition, current `2026-11`) is built from `docs/manual/` (paged.js HTML + screenshots, `npm run build`
 there; see its README). Update it when a workflow change alters what users see.

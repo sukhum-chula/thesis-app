@@ -55,3 +55,9 @@ credentials.local.html
 /demo-student.md
 /demo-professor.md
 /docs/manual/node_modules
+
+# reference material (department forms) — local only, never commit
+/archive/
+
+# per-machine Claude Code settings
+/.claude/settings.local.json
