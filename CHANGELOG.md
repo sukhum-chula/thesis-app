@@ -17,8 +17,8 @@ than leaving both.
   uploads บ.4 + thesis pages, and the admin check, department chair's บ.4 signature, admin delivery
   (+ LessPaper) and admin forward-from-Faculty steps are gone (old stepOrders 15–19, shown 12–16).
   The student's iThesis confirmation is now stepOrder 15 (shown 12) and its checklist names บ.4
-  explicitly. Existing defenses converted by the one-off `scripts/migrate-defense-ithesis-nov2026.mjs`
-  (refuses if any removed step was acted on).
+  explicitly. Deployed 2026-12-01; production's 11 existing defenses were converted the same day by a
+  one-off script (deleted after running), none of whose removed steps had been acted on.
 - **User manual — new edition `docs/user-manual-th-2026-11.pdf`** (ฉบับเดือนพฤศจิกายน 2569, 43 pages):
   12-step defense, step 12 = iThesis confirmation, บ.4 via iThesis. The October edition is kept as
   `docs/user-manual-th-2026-10.pdf` (source `docs/manual/manual-th-2026-10.html`); PDFs are now one

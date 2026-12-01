@@ -145,7 +145,7 @@ Committee signatures on ใบรายงานผลการสอบ (stepOr
 | 14 | 11 | ADMIN | Deliver to the Faculty, upload a new LESSPAPER_RECEIPT (newer than step 13); `ADMIN_DEFENSE_SEND_CHECKS` (`ADMIN_RESULT_SEND`) |
 | 15 | 12 | STUDENT | Confirm only, nothing uploaded: every required document — **บ.4 included** — has been submitted to iThesis (`DEFENSE_ITHESIS_CHECKS`, button "ยืนยัน"); completes the defense (`STUDENT_ITHESIS`) |
 
-**บ.4 is handled entirely by iThesis since Nov 2026.** The old stepOrders 15–19 (student uploads the combined B4 file → admin checks → department chair signs บ.4 → admin delivers + LessPaper → admin forwards the Dean-signed documents) were removed, and the iThesis confirmation moved from stepOrder 20 to 15. Existing defenses were converted by `scripts/migrate-defense-ithesis-nov2026.mjs` (see HANDOFF.md). `B4`/`THESIS` stay in the `FormType` enum and FileList only so older uploads still display.
+**บ.4 is handled entirely by iThesis since Nov 2026.** The old stepOrders 15–19 (student uploads the combined B4 file → admin checks → department chair signs บ.4 → admin delivers + LessPaper → admin forwards the Dean-signed documents) were removed, and the iThesis confirmation moved from stepOrder 20 to 15. Existing defenses were converted on production at deploy time (2026-12-01) by a one-off script. `B4`/`THESIS` stay in the `FormType` enum and FileList only so older uploads still display.
 
 Who signs what: ใบรายงานผลการสอบ = advisor, co-advisors, exam committee, head, externals, then the department chair (never the student or program chair). แบบรายงานฯ (`SIGNED`) = student (step 6) and advisor (step 7) only.
 

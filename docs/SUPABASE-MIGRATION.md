@@ -96,7 +96,7 @@ opens (storage + service-role key OK).
 In the Vercel project → **Settings → Environment Variables**, replace the same four values for
 **Production, Preview and Development**, and check these while you're there:
 
-- `NEXTAUTH_URL` — must be the deployed origin (e.g. `https://thesis-app.vercel.app`), **not**
+- `NEXTAUTH_URL` — must be the deployed origin (`https://thesis-app-tau.vercel.app`), **not**
   `http://localhost:3000` as it is in `.env.local`. NextAuth builds callback and magic-link URLs
   from it; a localhost value here sends every emailed login link to the user's own machine.
 - `AUTH_SECRET` — required in production.

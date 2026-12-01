@@ -12,23 +12,10 @@ email-redirect safety net).
 
 ## Read this before touching real accounts or sending email
 
-- **⚠️ Deploying the "Nov 2026" release needs a data migration in the same window.** The code expects
-  every THESIS_DEFENSE to have 15 steps; existing ones still have 20 rows. Right after the deploy,
-  run `node scripts/migrate-defense-ithesis-nov2026.mjs` (dry run) then `--apply` against
-  production, then delete the script. Tested on a restored copy of the 2026-12-01 backup: 11
-  defenses converted, 2 of them (waiting at the old บ.4 upload) move to the iThesis confirmation.
-  Until it runs, those defenses show the wrong step names past step 11.
-
-Live DB state, checked 2026-10-11: 29 users (1 SUPER_ADMIN, 2 ADMIN, 21 PROFESSOR, 3 EXTERNAL,
-2 STUDENT; none multi-role), 54 uploads, 332 notifications, no pending EXTERNAL-account requests,
-and 3 submissions:
-
-| Submission | Student | Status |
-| --- | --- | --- |
-| PROPOSAL `cmuwemvdk…` | นางสาวสมร สะสมทรัพย์ | `COMPLETED` |
-| THESIS_DEFENSE `cmuwf68lo…` (from that proposal) | นางสาวสมร สะสมทรัพย์ | `REJECTED` at stepOrder 9 (8.x, EXAM_COMMITTEE), waiting for the student's resubmit |
-| PROPOSAL `cmuz9mkjz…` | นายสมชาย ตั้งใจดี | `IN_PROGRESS`, reset to step 1 — every step PENDING, nothing acted on yet |
-
+- **The "Nov 2026" release is deployed (2026-12-01) and its defense migration has run on production**
+  (11 defenses → 15 steps; the one-off script was deleted afterwards, per the convention below). A
+  defense built before it can no longer exist. The live site is **https://thesis-app-tau.vercel.app** —
+  `thesis-app.vercel.app` is someone else's Vercel project, not this app.
 - **The two open submissions were moved onto the 2026-10-10 signing order on 2026-10-11** (by a
   one-off script, since deleted). นายสมชาย's proposal rows 5–9 were rewritten in place (none had
   been acted on). In the defense, rows 9 (head, APPROVED) and 10 (exam committee, REJECTED) swapped
@@ -76,7 +63,7 @@ and 3 submissions:
 | Local checkout | `C:\Users\lenovo\Desktop\Grad Tracking System\thesis-app` (if `next dev` panics with "Next.js package not found" after moving the folder, delete the copied `.next/`) |
 | `origin` | `https://github.com/sukhum-chula/thesis-app` |
 | `upstream` | `https://github.com/Jukkruu/thesis-app` (original author, read-only reference) |
-| Vercel | `thesis-app` under account `sukhums-4319` — auto-deploys on push to `main` |
+| Vercel | `thesis-app` under account `sukhums-4319` — auto-deploys on push to `main`; live at https://thesis-app-tau.vercel.app |
 | Supabase | `tluqclmgbnciymxzknhh` (`ap-southeast-1`). The previous owner's project `jttfcoisygcqqshghkmn` is paused, not deleted — **still needs retiring** (revoke its service-role key, then delete it). |
 
 Not part of the app: the Thai PDF form templates one level up in `Grad Tracking System\` (`บ.วศ.1ก`,
