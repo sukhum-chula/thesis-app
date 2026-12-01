@@ -2,6 +2,7 @@
 
 import { useApp } from "@/context/AppContext";
 import { formatTodayLong, formatUserName } from "@/lib/utils";
+import { APP_VERSION } from "@/lib/config";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { LogOut } from "lucide-react";
@@ -27,7 +28,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="flex items-center gap-3 px-4 sm:px-6 py-3">
           <div className="min-w-0 shrink-0">
             <p className="font-bold text-gray-900 text-sm sm:text-base leading-tight truncate">ระบบจัดการวิทยานิพนธ์</p>
-            <p className="text-xs text-gray-400 truncate">{formatTodayLong()}</p>
+            <p className="text-xs text-gray-400 truncate">{formatTodayLong()} · <span translate="no">v. {APP_VERSION}</span></p>
           </div>
 
           <div className="flex-1 min-w-0 text-center hidden sm:block">

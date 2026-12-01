@@ -359,13 +359,12 @@ export function checkFormFile(formType: string, file: File): string | null {
 const FRESH_UPLOAD_AFTER_STEP: Record<string, Record<number, number>> = {
   // step 4's B1; the department chair's signed cover memo must be newer than the ADMIN's unsigned one
   PROPOSAL: { 4: 3, [PROPOSAL_STEP.DEPT_CHAIR_COVER]: PROPOSAL_STEP.ADMIN_COVER },
-  // the department chair's signed result memo, the result-send step's LessPaper document and the thesis-send step's LessPaper document must be new
+  // the department chair's signed result memo, and the result-send step's LessPaper document must be new
   // copies (a defense built before 2026-10-06 also has a relay-step cover page; step 4 has a LessPaper one)
   THESIS_DEFENSE: {
     [THESIS_STEP.ADVISOR_RESULT]:     THESIS_STEP.STUDENT_REPORT, // the advisor's signed แบบรายงานฯ + ใบรายงานผล
     [THESIS_STEP.DEPT_CHAIR_RESULT]:  THESIS_STEP.ADMIN_RESULT_CHECK, // the chair's signed memo must be newer than the unsigned one
     [THESIS_STEP.ADMIN_RESULT_SEND]:  THESIS_STEP.DEPT_CHAIR_RESULT,  // its LessPaper document
-    [THESIS_STEP.ADMIN_THESIS_SEND]:  THESIS_STEP.DEPT_CHAIR_THESIS, // a third LessPaper document, for the thesis
   },
 };
 /** Upload time (ms) a step's required files must be newer than, or null when any copy counts. */
@@ -401,7 +400,7 @@ export function isHiddenFromStudent(submissionType: string | null | undefined, f
 const SINGLE_VERSION_FORMS: Record<string, string[]> = {
   PROPOSAL: ["FINANCE_ATTACH", "COVER_PAGE", "LESSPAPER_RECEIPT"],
   // COVER_PAGE and LESSPAPER_RECEIPT keep every version for a defense: a defense built before
-  // 2026-10-06 has more than one cover page, and there are two LessPaper documents (steps 4 and 13)
+  // 2026-10-06 has more than one cover page, and there are two LessPaper documents (steps 4 and 14)
   // — shown as one slot with the older under ประวัติ
   THESIS_DEFENSE: ["FINANCE_ATTACH"],
 };
@@ -523,22 +522,6 @@ export const DEFENSE_STEP6_CHECKS: B1Check[] = [
   { key: "blankResult", group: "report", label: "ใบรายงานผลการสอบที่อัปโหลดเป็นฉบับว่าง ไม่ได้กรอกข้อมูลหรือลงนามใดๆ แล้ว" },
   { key: "veryGoodEval", group: "report", label: "แบบประเมินวิทยานิพนธ์ดีมากกรอกข้อมูลครบถ้วนแล้วหากผลการสอบเป็น ดีมาก หรือเป็นฉบับว่างหากไม่ใช่" },
 ];
-/** THESIS_DEFENSE step 12 (stepOrder 15, THESIS_STEP.STUDENT_THESIS) — one combined PDF (stored as B4):
- *  บ.4, the first 5 pages of the iThesis file (covers TH/EN, committee signatures, abstracts TH/EN —
- *  barcoded, not edited in iThesis since), then iThesis's 2-page DOCUMENTS FOR SUBMISSION OF COMPLETE THESIS */
-export const DEFENSE_STEP15_CHECKS: B1Check[] = [
-  { key: "fillB4",    group: "b4",      label: "กรอกข้อมูลใน บ.4 ครบถ้วนแล้ว" },
-  { key: "signB4",    group: "b4",      label: "นิสิตลงนามใน บ.4 แล้ว (1 ตำแหน่ง)" },
-  { key: "fivePages", group: "thesis",  label: "วิทยานิพนธ์มีเฉพาะ 5 หน้าแรกจากระบบ iThesis (ปกภาษาไทย ปกภาษาอังกฤษ หน้าลายมือชื่อคณะกรรมการสอบ บทคัดย่อภาษาไทย บทคัดย่อภาษาอังกฤษ) แล้ว" },
-  { key: "eThesis",   group: "thesis",  label: "วิทยานิพนธ์มีบาร์โค้ดจากระบบ iThesis แล้ว" },
-  { key: "noEdit",    group: "thesis",  label: "ไม่ได้แก้ไขวิทยานิพนธ์ในระบบ iThesis หลังดาวน์โหลดแล้ว" },
-  { key: "committeeSigned", group: "thesis", label: "คณะกรรมการสอบลงนามในวิทยานิพนธ์ครบทุกท่านแล้ว" },
-  { key: "ithesisDocs", group: "ithesisDocs", label: "แนบเอกสาร DOCUMENTS FOR SUBMISSION OF COMPLETE THESIS จากระบบ iThesis ครบ 2 หน้าแล้ว" },
-  { key: "ithesisDocsSigned", group: "ithesisDocs", label: "นิสิตและอาจารย์ที่ปรึกษาลงนามในเอกสาร DOCUMENTS FOR SUBMISSION OF COMPLETE THESIS แล้ว (2 ตำแหน่ง)" },
-  { key: "oneFile",   group: "packet",  label: "รวม บ.4 วิทยานิพนธ์ 5 หน้าแรก และเอกสาร DOCUMENTS FOR SUBMISSION OF COMPLETE THESIS เป็นไฟล์ PDF ไฟล์เดียวตามลำดับแล้ว" },
-  { key: "namesOk",   group: "packet",  label: "ชื่อหลักสูตรและหัวข้อวิทยานิพนธ์ในเอกสารถูกต้องแล้ว" },
-  { key: "advisorOk", group: "confirm", label: "ข้อมูลทั้งหมดได้รับการยืนยันจากอาจารย์ที่ปรึกษาแล้ว" },
-];
 /** THESIS_DEFENSE step 2 (financeStepOf) — the ADMIN checks the student's บ.2/บ.3 and the committee before
  *  generating the finance form (same approve gate as PROPOSAL step 2) */
 export const ADMIN_DEFENSE_FINANCE_CHECKS: B1Check[] = [
@@ -579,10 +562,6 @@ export const SIGN_CHECKS: Record<string, Record<number, B1Check[]>> = {
     [THESIS_STEP.DEPT_CHAIR_RESULT]: [
       ...SIGN_RESULT_CHECKS,
       { key: "mySignCover", group: "mySign", label: "ท่านลงนามในบันทึกข้อความแล้ว (1 ตำแหน่ง)" },
-    ],
-    // shown as step 14 — the department chair signs บ.4 only (not the thesis)
-    [THESIS_STEP.DEPT_CHAIR_THESIS]: [
-      { key: "headSignB4",     group: "mySign", label: "ท่านลงนามใน บ.4 แล้ว (1 ตำแหน่ง)" },
     ],
   },
 };
@@ -654,30 +633,14 @@ export const ADMIN_DEFENSE_SEND_CHECKS: B1Check[] = [
   { key: "emailSent", group: "confirm", label: "นำส่งใบรายงานผลการสอบ (หัวหน้าภาควิชาลงนามแล้ว) พร้อมบันทึกข้อความไปยังคณะฯ แล้ว" },
   LESSPAPER_CHECK,
 ];
-/** THESIS_DEFENSE THESIS_STEP.ADMIN_THESIS_CHECK — the ADMIN checks the student's combined file
- *  (บ.4 + thesis 5 pages + iThesis's DOCUMENTS FOR SUBMISSION) before the department chair signs its บ.4 */
-export const ADMIN_DEFENSE_THESIS_CHECKS: B1Check[] = [
-  { key: "b4Ok",     group: "verify", label: "บ.4 กรอกข้อมูลครบถ้วน และนิสิตลงนามแล้ว" },
-  { key: "thesisOk", group: "verify", label: "วิทยานิพนธ์เป็น 5 หน้าแรกจากระบบ iThesis ครบถ้วน มีบาร์โค้ด และคณะกรรมการสอบลงนามครบทุกท่านแล้ว" },
-  { key: "ithesisDocsOk", group: "verify", label: "เอกสาร DOCUMENTS FOR SUBMISSION OF COMPLETE THESIS ครบ 2 หน้า และนิสิตและอาจารย์ที่ปรึกษาลงนามแล้ว" },
-  { key: "namesOk",  group: "verify", label: "ชื่อหลักสูตรและหัวข้อวิทยานิพนธ์ในเอกสารถูกต้องแล้ว" },
-];
-/** THESIS_DEFENSE THESIS_STEP.ADMIN_THESIS_SEND — the ADMIN delivers the signed documents to the
- *  Faculty and uploads a new LessPaper document (same as step 4 / step 11) */
-export const ADMIN_DEFENSE_THESIS_SEND_CHECKS: B1Check[] = [
-  { key: "emailSent", group: "confirm", label: "นำส่ง บ.4 (หัวหน้าภาควิชาลงนามแล้ว) และวิทยานิพนธ์ไปยังคณะฯ แล้ว" },
-  LESSPAPER_CHECK,
-];
-/** THESIS_DEFENSE THESIS_STEP.ADMIN_THESIS_FORWARD — the student confirms iThesis after this */
-export const ADMIN_DEFENSE_THESIS_FORWARD_CHECKS: B1Check[] = [
-  { key: "forwarded", group: "confirm", label: "ส่งต่อเอกสารจากคณะฯ (คณบดีลงนามแล้ว) ให้นิสิตแล้ว" },
-];
-/** THESIS_DEFENSE THESIS_STEP.STUDENT_ITHESIS — the defense's last step; nothing is uploaded */
+/** THESIS_DEFENSE THESIS_STEP.STUDENT_ITHESIS — the defense's last step; nothing is uploaded. บ.4 is
+ *  handled entirely in iThesis since Nov 2026, so it is named on its own */
 export const DEFENSE_ITHESIS_CHECKS: B1Check[] = [
+  { key: "b4InIThesis", group: "confirm", label: "ส่ง บ.4 เข้าระบบ iThesis แล้ว" },
   { key: "iThesisDone", group: "confirm", label: "ส่งเอกสารที่จำเป็นทั้งหมดเข้าระบบ iThesis แล้ว" },
 ];
 
-// Step names for thesis defense submissions (20 steps — see THESIS_ROLES / THESIS_STEP)
+// Step names for thesis defense submissions (15 steps — see THESIS_ROLES / THESIS_STEP)
 export const THESIS_STEP_NAMES: Record<number, string> = {
   1:  "นิสิตอัปโหลด บ.2 + บ.3 ของกรรมการทุกท่าน",
   2:  "เจ้าหน้าที่ตรวจรับ สร้างเอกสารการเงิน และอนุมัติ",
@@ -693,12 +656,7 @@ export const THESIS_STEP_NAMES: Record<number, string> = {
   12: "เจ้าหน้าที่ตรวจสอบเอกสารผลการสอบ และอัปโหลดบันทึกข้อความขอส่งผลสอบ",
   13: "หัวหน้าภาควิชาลงนาม ใบรายงานผล + บันทึกข้อความ",
   14: "เจ้าหน้าที่นำส่งใบรายงานผลการสอบพร้อมบันทึกข้อความไปคณะ และอัปโหลดเอกสารเลขรับ LessPaper",
-  15: "นิสิตอัปโหลด บ.4 + วิทยานิพนธ์ 5 หน้าแรก + เอกสารจากระบบ iThesis (ไฟล์เดียว)",
-  16: "เจ้าหน้าที่ตรวจสอบ บ.4 + วิทยานิพนธ์ + เอกสารจากระบบ iThesis",
-  17: "หัวหน้าภาควิชาลงนาม บ.4",
-  18: "เจ้าหน้าที่นำส่ง บ.4 + วิทยานิพนธ์ไปคณะ และอัปโหลดเอกสารเลขรับ LessPaper",
-  19: "เจ้าหน้าที่ส่งต่อเอกสารจากคณะ (คณบดีลงนามแล้ว) ให้นิสิต",
-  20: "นิสิตยืนยันการส่งเอกสารเข้าระบบ iThesis",
+  15: "นิสิตยืนยันการส่งเอกสาร (รวม บ.4) เข้าระบบ iThesis",
 };
 
 export function getStepName(stepOrder: number, submissionType?: string | null): string {

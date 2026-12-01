@@ -253,6 +253,7 @@ export const TH_EN: [string, string][] = [
   ["บ.4 กรอกข้อมูลครบถ้วน และนิสิตลงนามแล้ว", "B4 is fully filled in and signed by the student"],
   ["ส่งต่อเอกสารจากคณะฯ (คณบดีลงนามแล้ว) ให้นิสิตแล้ว", "The Faculty's documents (signed by the Dean) have been forwarded to the student"],
   ["ส่งเอกสารที่จำเป็นทั้งหมดเข้าระบบ iThesis แล้ว", "All required documents have been submitted to iThesis"],
+  ["ส่ง บ.4 เข้าระบบ iThesis แล้ว", "B4 has been submitted to iThesis"],
 
   // ── Server messages (API errors and notifications) ──────────────────────────────
   ["กรุณาระบุชื่อหัวข้อวิทยานิพนธ์", "Please enter the thesis title"],
@@ -615,6 +616,7 @@ export const TH_EN: [string, string][] = [
   ["เมื่อได้รับเอกสารจากคณะวิศวกรรมศาสตร์ที่คณบดีลงนามแล้ว ให้ส่งต่อให้นิสิต", "When the Faculty's documents signed by the Dean arrive, forward them to the student"],
   ["ทำเครื่องหมายยืนยัน และกดอนุมัติ — ระบบจะแจ้งนิสิตให้ยืนยันการส่งเอกสารเข้าระบบ iThesis", "Tick to confirm and approve — the student is then asked to confirm their iThesis submission"],
   ["นิสิตยืนยันการส่งเอกสารเข้าระบบ iThesis", "Student confirms submitting documents to iThesis"],
+  ["นิสิตยืนยันการส่งเอกสาร (รวม บ.4) เข้าระบบ iThesis", "Student confirms submitting documents (incl. B4) to iThesis"],
   ["ส่งเอกสารที่จำเป็นทั้งหมดเข้าระบบ iThesis เรียบร้อยแล้ว", "Every required document has been submitted to iThesis"],
   ["กรุณาส่งเอกสารที่จำเป็นทั้งหมดเข้าระบบ iThesis แล้วทำเครื่องหมายยืนยันด้านล่าง และกด ยืนยัน", "Submit every required document to iThesis, tick the confirmation below, then press Confirm"],
   ["ตรวจสอบ บ.4 + วิทยานิพนธ์ แล้วกดอนุมัติ", "Check B4 + thesis, then approve"],

@@ -7,7 +7,7 @@ import {
   FileUploader, SectionLabel, DownloadRow, ActionError, postUpload, ACTION_CARD, PRIMARY_BUTTON,
 } from "@/components/FileUploader";
 import { SubmissionStatusBadge } from "@/components/StatusBadge";
-import { ROLE_LABELS, FORM_SHORT, getStepName, formatDate, toUserErrorMessage, formatUserName, B1_CHECKS, B1_STEP4_CHECKS, DEFENSE_STEP1_CHECKS, DEFENSE_STEP6_CHECKS, DEFENSE_STEP15_CHECKS, DEFENSE_ITHESIS_CHECKS, freshUploadCutoff,
+import { ROLE_LABELS, FORM_SHORT, getStepName, formatDate, toUserErrorMessage, formatUserName, B1_CHECKS, B1_STEP4_CHECKS, DEFENSE_STEP1_CHECKS, DEFENSE_STEP6_CHECKS, DEFENSE_ITHESIS_CHECKS, freshUploadCutoff,
  } from "@/lib/utils";
 import { THESIS_STEP, committeeRoster, isPerMemberForm } from "@/lib/workflowSteps";
 import { B1Checklist, allChecked } from "@/components/B1Checklist";
@@ -52,15 +52,6 @@ const SUGGESTED_BY_STEP: Record<string, Record<number, StepSuggestion>> = {
         VERY_GOOD_EVAL: "แบบประเมินวิทยานิพนธ์ดีมาก (ไฟล์ PDF) — อัปโหลดทุกกรณี: หากผลการสอบเป็น ดีมาก ให้กรอกข้อมูลให้ครบถ้วน หากไม่ใช่ ให้อัปโหลดฉบับว่าง อาจารย์ที่ปรึกษาจะเลือกผลการสอบในขั้นตอนถัดไป",
       },
     },
-    // One combined PDF (stored as B4): บ.4 → the thesis's first 5 pages → iThesis's 2-page
-    // DOCUMENTS FOR SUBMISSION OF COMPLETE THESIS. The department chair signs its บ.4 page at
-    // THESIS_STEP.DEPT_CHAIR_THESIS and uploads it back as a new B4 version.
-    [THESIS_STEP.STUDENT_THESIS]: {
-      forms: ["B4"], label: "บ.4 + วิทยานิพนธ์ 5 หน้าแรก + เอกสาร DOCUMENTS FOR SUBMISSION OF COMPLETE THESIS จากระบบ iThesis (รวมเป็น PDF ไฟล์เดียว)",
-      warnings: {
-        B4: "ไฟล์ PDF ไฟล์เดียว เรียงตามลำดับ: (1) บ.4 ที่กรอกครบถ้วนและนิสิตลงนามแล้ว (2) วิทยานิพนธ์ 5 หน้าแรกจากระบบ iThesis: ปกภาษาไทย ปกภาษาอังกฤษ หน้าลายมือชื่อคณะกรรมการสอบ บทคัดย่อภาษาไทย บทคัดย่อภาษาอังกฤษ — มีบาร์โค้ด และคณะกรรมการสอบลงนามครบทุกท่านแล้ว (3) เอกสาร DOCUMENTS FOR SUBMISSION OF COMPLETE THESIS จากระบบ iThesis (2 หน้า) ที่นิสิตและอาจารย์ที่ปรึกษาลงนามแล้ว — หลังดาวน์โหลดแล้ว ห้ามแก้ไขวิทยานิพนธ์ในระบบ iThesis อีก",
-      },
-    },
   },
 };
 
@@ -73,7 +64,6 @@ const SUBMIT_LABEL: Record<string, Record<number, string>> = {
   THESIS_DEFENSE: {
     [THESIS_STEP.STUDENT_B2_B3]:  "ส่งต่อ",
     [THESIS_STEP.STUDENT_REPORT]: "ส่งต่อ",
-    [THESIS_STEP.STUDENT_THESIS]: "ส่งต่อ",
     [THESIS_STEP.STUDENT_ITHESIS]: "ยืนยัน",
   },
 };
@@ -84,7 +74,6 @@ const B1_STEP_CHECKS: Record<string, Record<number, typeof B1_CHECKS>> = {
   THESIS_DEFENSE: {
     [THESIS_STEP.STUDENT_B2_B3]:  DEFENSE_STEP1_CHECKS,
     [THESIS_STEP.STUDENT_REPORT]: DEFENSE_STEP6_CHECKS,
-    [THESIS_STEP.STUDENT_THESIS]: DEFENSE_STEP15_CHECKS,
     [THESIS_STEP.STUDENT_ITHESIS]: DEFENSE_ITHESIS_CHECKS, // confirm only — no upload
   },
 };
@@ -94,7 +83,6 @@ const CHECKLIST_TITLE: Record<string, Record<number, string>> = {
   THESIS_DEFENSE: {
     [THESIS_STEP.STUDENT_B2_B3]:   "กรุณาตรวจสอบ บ.2 และ บ.3 ก่อนส่ง",
     [THESIS_STEP.STUDENT_REPORT]:  "กรุณาตรวจสอบแบบรายงานการเสนอผลงานฯ ก่อนส่ง",
-    [THESIS_STEP.STUDENT_THESIS]:  "กรุณาตรวจสอบไฟล์ บ.4 และวิทยานิพนธ์ก่อนส่ง",
     [THESIS_STEP.STUDENT_ITHESIS]: "กรุณาตรวจสอบก่อนยืนยัน",
   },
 };
@@ -102,7 +90,7 @@ const CHECKLIST_TITLE: Record<string, Record<number, string>> = {
 // Every form the student uploads over a submission's life — fallback re-upload list after a rejection
 const ALL_STUDENT_FORMS: Record<string, FormType[]> = {
   PROPOSAL:       ["B1"],
-  THESIS_DEFENSE: ["B2", "B3", "B4"],
+  THESIS_DEFENSE: ["B2", "B3"],
 };
 
 // Blank forms are published on the department site, not served by this app — the uploader

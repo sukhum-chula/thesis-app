@@ -12,6 +12,13 @@ email-redirect safety net).
 
 ## Read this before touching real accounts or sending email
 
+- **⚠️ Deploying the "Nov 2026" release needs a data migration in the same window.** The code expects
+  every THESIS_DEFENSE to have 15 steps; existing ones still have 20 rows. Right after the deploy,
+  run `node scripts/migrate-defense-ithesis-nov2026.mjs` (dry run) then `--apply` against
+  production, then delete the script. Tested on a restored copy of the 2026-12-01 backup: 11
+  defenses converted, 2 of them (waiting at the old บ.4 upload) move to the iThesis confirmation.
+  Until it runs, those defenses show the wrong step names past step 11.
+
 Live DB state, checked 2026-10-11: 29 users (1 SUPER_ADMIN, 2 ADMIN, 21 PROFESSOR, 3 EXTERNAL,
 2 STUDENT; none multi-role), 54 uploads, 332 notifications, no pending EXTERNAL-account requests,
 and 3 submissions:
@@ -76,7 +83,7 @@ Not part of the app: the Thai PDF form templates one level up in `Grad Tracking 
 `บ.2`, `บ.3`, `บ.4`, exam-result form) and the git-ignored `dataset/` folder (source PDFs/XLSX with
 real student and faculty data) — keep both, never commit `dataset/`.
 
-`docs/user-manual-th.pdf` is built from `docs/manual/` (paged.js HTML + screenshots, `npm run build`
+`docs/user-manual-th-YYYY-MM.pdf` (one PDF per edition, current `2026-11`) is built from `docs/manual/` (paged.js HTML + screenshots, `npm run build`
 there; see its README). Update it when a workflow change alters what users see.
 
 `scripts/` (committed): `migrate-supabase.mjs` (project-to-project copy, see

@@ -11,6 +11,21 @@ Write an entry for anything that changes behavior, permissions, routes or schema
 typo/formatting fixes. When a change replaces an earlier entry, edit or remove that entry rather
 than leaving both.
 
+## 2026-12-01 — release "Nov 2026"
+
+- **บ.4 moved to iThesis; THESIS_DEFENSE is now 15 steps (shown 1–12).** The student no longer
+  uploads บ.4 + thesis pages, and the admin check, department chair's บ.4 signature, admin delivery
+  (+ LessPaper) and admin forward-from-Faculty steps are gone (old stepOrders 15–19, shown 12–16).
+  The student's iThesis confirmation is now stepOrder 15 (shown 12) and its checklist names บ.4
+  explicitly. Existing defenses converted by the one-off `scripts/migrate-defense-ithesis-nov2026.mjs`
+  (refuses if any removed step was acted on).
+- **User manual — new edition `docs/user-manual-th-2026-11.pdf`** (ฉบับเดือนพฤศจิกายน 2569, 43 pages):
+  12-step defense, step 12 = iThesis confirmation, บ.4 via iThesis. The October edition is kept as
+  `docs/user-manual-th-2026-10.pdf` (source `docs/manual/manual-th-2026-10.html`); PDFs are now one
+  file per edition (see `docs/manual/README.md`).
+- **Version label**: `APP_VERSION` in `src/lib/config.ts` ("Nov 2026"), shown on the login page and in
+  the dashboard top bar; `package.json` version `2026.11.0`.
+
 ## 2026-10-11
 
 - **ผู้รับผิดชอบหลัก setting** ("ตั้งค่าระบบ", before ผู้รับผิดชอบด้านการเงิน): one ADMIN account, key

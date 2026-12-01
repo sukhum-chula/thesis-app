@@ -25,7 +25,7 @@ export const PROPOSAL_STEP = {
   ADMIN_SEND:       14, // ADMIN sends to the Faculty + uploads the LessPaper document
 } as const;
 
-// THESIS_DEFENSE: 20 steps — บ.2/3 through the student's iThesis confirmation. Restructured 2026-09-30, again
+// THESIS_DEFENSE: 15 steps — บ.2/3 through the student's iThesis confirmation. Restructured 2026-09-30, again
 // 2026-10-01: the committee's บ.3 evaluations are collected OUTSIDE the system (the student and
 // advisor contact each member) and uploaded by the student at step 1, one copy per member
 // (FormUpload.memberId); บ.2 is uploaded at step 1 already signed by the student, the advisor and
@@ -35,11 +35,9 @@ export const PROPOSAL_STEP = {
 // committee, external) and then the department chair — never the student or the program chair;
 // แบบรายงานการเสนอผลงานฯ only by the student and the advisor. After the committee signs, the ADMIN checks, the department chair
 // (หัวหน้าภาควิชา, SystemSetting departmentChair) signs it, and the ADMIN sends it to the Faculty
-// with a cover page. The thesis itself is uploaded already signed by the whole committee (no
-// in-system cover-signing steps since 2026-10-01); the ADMIN checks it and adds a cover page, the
-// department chair signs บ.4 + the thesis, and the ADMIN confirms sending it to the Faculty and,
-// once the Faculty replies, forwarding that reply to the student; the student then confirms that
-// every required document is in the iThesis system, which completes the defense. Refer to steps through THESIS_STEP below, never bare numbers.
+// with a cover page. The student then confirms that every required document — บ.4 included, which
+// iThesis handles since Nov 2026 (the in-system บ.4 upload/check/sign/send steps were removed) — is in
+// the iThesis system, which completes the defense. Refer to steps through THESIS_STEP below, never bare numbers.
 export const THESIS_ROLES = [
   "STUDENT",               // 1  upload B2 (signed by student + advisor + head) + one signed B3 per member
   "ADMIN",                 // 2  check + generate FINANCE_ATTACH → approve sends the finance email
@@ -55,12 +53,7 @@ export const THESIS_ROLES = [
   "ADMIN",                 // 12 check the signed ใบรายงานผล + แบบรายงานฯ; generate the ขอส่งผลสอบ memo (.docx) → upload it as PDF (COVER_PAGE)
   "DEPARTMENT_CHAIR",      // 13 department chair signs ใบรายงานผล (its last signature) + the memo
   "ADMIN",                 // 14 deliver both to the Faculty + upload the LessPaper document
-  "STUDENT",               // 15 upload B4 + THESIS (already signed by the whole committee, outside the system)
-  "ADMIN",                 // 16 check the student's B4 + THESIS
-  "DEPARTMENT_CHAIR",      // 17 department chair signs B4 only
-  "ADMIN",                 // 18 deliver B4 + THESIS to the Faculty, upload a new LessPaper document
-  "ADMIN",                 // 19 confirm the Faculty's feedback email was forwarded to the student
-  "STUDENT",               // 20 confirm every required document was submitted to iThesis — last step
+  "STUDENT",               // 15 confirm every required document (incl. บ.4) was submitted to iThesis — last step
 ] as const;
 
 /** Named THESIS_DEFENSE stepOrders for the steps code branches on — use these, never bare numbers,
@@ -76,12 +69,7 @@ export const THESIS_STEP = {
   ADMIN_RESULT_CHECK: 12, // ADMIN checks the committee-signed ใบรายงานผล + แบบรายงานฯ, generates the result memo (COVER_PAGE)
   DEPT_CHAIR_RESULT:  13, // department chair signs ใบรายงานผล + the result memo (role DEPARTMENT_CHAIR)
   ADMIN_RESULT_SEND:  14, // ADMIN delivers both to the Faculty + uploads the LessPaper document
-  STUDENT_THESIS:     15, // one combined PDF as B4: บ.4 + thesis first 5 pages + iThesis DOCUMENTS FOR SUBMISSION (2 pages)
-  ADMIN_THESIS_CHECK: 16, // ADMIN checks that B4 file
-  DEPT_CHAIR_THESIS:  17, // department chair signs its บ.4 page, uploads a new B4 version (role DEPARTMENT_CHAIR)
-  ADMIN_THESIS_SEND:  18, // ADMIN delivers the B4 file to the Faculty, uploads a new LessPaper document
-  ADMIN_THESIS_FORWARD: 19, // ADMIN confirms the Faculty's feedback was forwarded to the student
-  STUDENT_ITHESIS:    20, // student confirms every required document is in iThesis (no upload)
+  STUDENT_ITHESIS:    15, // student confirms every required document (incl. บ.4) is in iThesis (no upload) — last step
 } as const;
 
 /** The ADMIN step that generates the finance attachment (and whose approval emails it), by type:

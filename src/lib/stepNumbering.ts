@@ -11,7 +11,7 @@
  * and never numbered, so the sub-numbers stay dense (5.1–5.4 when there is no co-advisor).
  * For a THESIS_DEFENSE, the committee's ใบรายงานผลการสอบ signatures after the advisor's (co-advisors →
  * exam committee → head of committee → external, stepOrders 8–11) read as 8.1–8.x, so the ADMIN
- * check reads as step 9 and the student's บ.4 + thesis upload as step 12.
+ * check reads as step 9 and the student's iThesis confirmation (the last step) as step 12.
  *
  * Pure (no Prisma/React), so both client components and API routes use it.
  */

@@ -124,7 +124,7 @@ Every document is the one combined `B1` file (บ.วศ.1ก–ง, PDF). Each 
 | 13 | 9 | DEPARTMENT_CHAIR | Sign the memo, upload as new COVER_PAGE (newer than step 12) (`PROPOSAL_STEP.DEPT_CHAIR_COVER`) |
 | 14 | 10 | ADMIN | Deliver B1 + signed memo to the Faculty, upload `LESSPAPER_RECEIPT` (single version); `ADMIN_STEP10_CHECKS`; completes (`PROPOSAL_STEP.ADMIN_SEND`) |
 
-### THESIS_DEFENSE (20 steps, shown 1–17)
+### THESIS_DEFENSE (15 steps, shown 1–12) — since Nov 2026
 Committee signatures on ใบรายงานผลการสอบ (stepOrders 8–11) are shown as 8.1–8.x.
 
 | Step | Shown | Role | Action |
@@ -143,12 +143,9 @@ Committee signatures on ใบรายงานผลการสอบ (stepOr
 | 12 | 9 | ADMIN | Check results; generate the **result memo** (`COVER_PAGE`), upload as PDF; `ADMIN_DEFENSE_RESULT_CHECKS`; a ดีมาก result shows a note to check VERY_GOOD_EVAL (`ADMIN_RESULT_CHECK`) |
 | 13 | 10 | DEPARTMENT_CHAIR | Sign EXAM_RESULT + the memo (memo newer than step 12) (`DEPT_CHAIR_RESULT`) |
 | 14 | 11 | ADMIN | Deliver to the Faculty, upload a new LESSPAPER_RECEIPT (newer than step 13); `ADMIN_DEFENSE_SEND_CHECKS` (`ADMIN_RESULT_SEND`) |
-| 15 | 12 | STUDENT | Upload **one combined PDF** as `B4`, in order: บ.4 (filled, student-signed) → the **first 5 pages** from iThesis (covers TH/EN, committee signature page, abstracts TH/EN; barcoded, signed by the whole committee outside the system) → iThesis's 2-page **DOCUMENTS FOR SUBMISSION OF COMPLETE THESIS** (student + advisor signed); `DEFENSE_STEP15_CHECKS` (`STUDENT_THESIS`). `THESIS` is no longer uploaded (older submissions keep theirs) |
-| 16 | 13 | ADMIN | Check the combined B4 file (`ADMIN_DEFENSE_THESIS_CHECKS`) (`ADMIN_THESIS_CHECK`) |
-| 17 | 14 | DEPARTMENT_CHAIR | Sign **the บ.4 page only**, upload the whole file back as a new `B4` version (`DEPT_CHAIR_THESIS`) |
-| 18 | 15 | ADMIN | Deliver the B4 file, upload a new LESSPAPER_RECEIPT (newer than step 17) (`ADMIN_THESIS_SEND`) |
-| 19 | 16 | ADMIN | Confirm only: forwarded the Faculty's Dean-signed documents to the student (`ADMIN_THESIS_FORWARD`) |
-| 20 | 17 | STUDENT | Confirm only: everything submitted to iThesis (`DEFENSE_ITHESIS_CHECKS`) (`STUDENT_ITHESIS`) |
+| 15 | 12 | STUDENT | Confirm only, nothing uploaded: every required document — **บ.4 included** — has been submitted to iThesis (`DEFENSE_ITHESIS_CHECKS`, button "ยืนยัน"); completes the defense (`STUDENT_ITHESIS`) |
+
+**บ.4 is handled entirely by iThesis since Nov 2026.** The old stepOrders 15–19 (student uploads the combined B4 file → admin checks → department chair signs บ.4 → admin delivers + LessPaper → admin forwards the Dean-signed documents) were removed, and the iThesis confirmation moved from stepOrder 20 to 15. Existing defenses were converted by `scripts/migrate-defense-ithesis-nov2026.mjs` (see HANDOFF.md). `B4`/`THESIS` stay in the `FormType` enum and FileList only so older uploads still display.
 
 Who signs what: ใบรายงานผลการสอบ = advisor, co-advisors, exam committee, head, externals, then the department chair (never the student or program chair). แบบรายงานฯ (`SIGNED`) = student (step 6) and advisor (step 7) only.
 
@@ -159,7 +156,6 @@ PROPOSAL:       1 → B1 · 2 → FINANCE_ATTACH · 4 → B1 (newer than step 3)
 THESIS_DEFENSE: 1 → B2 + one B3 per member · 2 → FINANCE_ATTACH · 4 → LESSPAPER_RECEIPT
                 6 → SIGNED, EXAM_RESULT, VERY_GOOD_EVAL · 7 → SIGNED, EXAM_RESULT (newer than step 6)
                 12 → COVER_PAGE · 13 → COVER_PAGE (newer than 12) · 14 → LESSPAPER_RECEIPT (newer than 13)
-                15 → B4 (the combined file) · 18 → LESSPAPER_RECEIPT (newer than 17)
 ```
 "Newer than step N" is `freshUploadCutoff()` (`utils.ts`), the one rule for both server and client.
 
@@ -167,7 +163,7 @@ THESIS_DEFENSE: 1 → B2 + one B3 per member · 2 → FINANCE_ATTACH · 4 → LE
 `RoleSubmissionDetail` passes `formsToShow` to `SignatureButton` / `CommitteeSignPanel`; uploads are saved with that formType (falling back to `SIGNED` only when the list is empty or only `SIGNED`).
 ```
 PROPOSAL:       3,5,6,7,8,9,11 → B1 · 13 → COVER_PAGE
-THESIS_DEFENSE: 3 → B2 · 7 → SIGNED, EXAM_RESULT · 8–11 → EXAM_RESULT · 13 → EXAM_RESULT, COVER_PAGE · 17 → B4
+THESIS_DEFENSE: 3 → B2 · 7 → SIGNED, EXAM_RESULT · 8–11 → EXAM_RESULT · 13 → EXAM_RESULT, COVER_PAGE
 ```
 The ADMIN's ① download list per step is `ADMIN_STEP_FORMS` in `AdminSubmissionPanel`.
 

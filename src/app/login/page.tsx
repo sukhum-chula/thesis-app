@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { signIn } from "next-auth/react";
 import { useApp } from "@/context/AppContext";
 import { ROLE_ROUTES } from "@/lib/roleRoutes";
+import { APP_VERSION } from "@/lib/config";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LogIn, GraduationCap } from "lucide-react";
 
@@ -95,6 +96,7 @@ export default function LoginPage() {
           </p>
         </div>
 
+        <p className="text-xs text-gray-400 text-center" translate="no">v. {APP_VERSION}</p>
       </div>
     </div>
   );

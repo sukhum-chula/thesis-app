@@ -87,7 +87,8 @@ export async function POST(req: NextRequest) {
   // THESIS_DEFENSE: the finance attachment is the ADMIN's check-step file too (THESIS_STEP.ADMIN_CHECK,
   // step 2), the cover memo (บันทึกข้อความ ขอส่งผลสอบ) is the result-check step's (THESIS_STEP.ADMIN_RESULT_CHECK,
   // shown as step 9; the department chair uploads the signed copy at DEPT_CHAIR_RESULT, step 10), and the LessPaper document is the relay step's (THESIS_STEP.ADMIN_RELAY, step 4), the
-  // result-send step's (shown as step 11) and the thesis-send step's (THESIS_STEP.ADMIN_THESIS_SEND, shown as step 15)
+  // and the
+  // result-send step's (shown as step 11)
   // — the 8.x sub-step group absorbs a co-advisor, so those labels never shift.
   const ADMIN_ONLY_AT_STEP: Record<string, Record<string, { steps: number[]; label: string; deptChairSteps?: number[] }>> = {
     PROPOSAL: {
@@ -98,7 +99,7 @@ export async function POST(req: NextRequest) {
     THESIS_DEFENSE: {
       FINANCE_ATTACH: { steps: [THESIS_STEP.ADMIN_CHECK], label: `เอกสารการเงินของคำร้องสอบวิทยานิพนธ์อัปโหลดได้โดยเจ้าหน้าที่ในขั้นตอนที่ ${THESIS_STEP.ADMIN_CHECK} เท่านั้น` },
       COVER_PAGE:     { steps: [THESIS_STEP.ADMIN_RESULT_CHECK], deptChairSteps: [THESIS_STEP.DEPT_CHAIR_RESULT], label: "บันทึกข้อความอัปโหลดได้โดยเจ้าหน้าที่ในขั้นตอนที่ 9 และหัวหน้าภาควิชาในขั้นตอนที่ 10 เท่านั้น" },
-      LESSPAPER_RECEIPT: { steps: [THESIS_STEP.ADMIN_RELAY, THESIS_STEP.ADMIN_RESULT_SEND, THESIS_STEP.ADMIN_THESIS_SEND], label: "เอกสารที่มีเลขรับจากระบบ LessPaper อัปโหลดได้โดยเจ้าหน้าที่ในขั้นตอนที่ 4, 11 และ 15 เท่านั้น" },
+      LESSPAPER_RECEIPT: { steps: [THESIS_STEP.ADMIN_RELAY, THESIS_STEP.ADMIN_RESULT_SEND], label: "เอกสารที่มีเลขรับจากระบบ LessPaper อัปโหลดได้โดยเจ้าหน้าที่ในขั้นตอนที่ 4 และ 11 เท่านั้น" },
     },
   };
   const adminOnly = ADMIN_ONLY_AT_STEP[subCheck.submissionType ?? "PROPOSAL"]?.[formType];

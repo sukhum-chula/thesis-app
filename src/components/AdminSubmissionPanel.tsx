@@ -10,7 +10,6 @@ import {
   toUserErrorMessage, formatUserName, FORM_FILE_ACCEPT, checkFormFile,
   B1_CHECKS, ADMIN_B1_EXTRA_CHECKS, ADMIN_STEP6_CHECKS, ADMIN_STEP8_CHECKS, ADMIN_STEP10_CHECKS, ADMIN_DEFENSE_FINANCE_CHECKS, ADMIN_DEFENSE_RELAY_CHECKS, ADMIN_DEFENSE_FORWARD_CHECKS,
   ADMIN_DEFENSE_RESULT_CHECKS, ADMIN_DEFENSE_SEND_CHECKS, freshUploadCutoff, defenseExamResult, VERY_GOOD_RESULT,
-  ADMIN_DEFENSE_THESIS_CHECKS, ADMIN_DEFENSE_THESIS_SEND_CHECKS, ADMIN_DEFENSE_THESIS_FORWARD_CHECKS,
 } from "@/lib/utils";
 import { THESIS_STEP, PROPOSAL_STEP, financeStepOf, previousActiveStep, committeeRoster, isPerMemberForm } from "@/lib/workflowSteps";
 import { docxText } from "@/lib/docxText";
@@ -47,8 +46,6 @@ const ADMIN_STEP_FORMS: Record<string, Record<number, string[]>> = {
     [THESIS_STEP.ADMIN_RELAY]:        ["B2", "B3"],
     [THESIS_STEP.ADMIN_RESULT_CHECK]: ["EXAM_RESULT", "SIGNED", "VERY_GOOD_EVAL"],
     [THESIS_STEP.ADMIN_RESULT_SEND]:  ["EXAM_RESULT", "COVER_PAGE"], // both signed by the department chair, to deliver
-    [THESIS_STEP.ADMIN_THESIS_CHECK]: ["B4"], // the student's combined file (บ.4 + thesis 5 pages + iThesis documents), to check
-    [THESIS_STEP.ADMIN_THESIS_SEND]:  ["B4"], // the same file with the chair-signed บ.4, to deliver
   },
 };
 
@@ -511,11 +508,6 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
   // chair signs) upload the cover page and confirm the email to the Faculty
   const isThesisResultCheckStep = sub?.submissionType === "THESIS_DEFENSE" && pendingStep$?.stepOrder === THESIS_STEP.ADMIN_RESULT_CHECK;
   const isThesisResultSendStep  = sub?.submissionType === "THESIS_DEFENSE" && pendingStep$?.stepOrder === THESIS_STEP.ADMIN_RESULT_SEND;
-  // After the student's บ.4 + thesis: check them + cover page, then (after the department chair signs)
-  // confirm the email to the Faculty, then confirm forwarding the Faculty's reply to the student
-  const isThesisDocCheckStep   = sub?.submissionType === "THESIS_DEFENSE" && pendingStep$?.stepOrder === THESIS_STEP.ADMIN_THESIS_CHECK;
-  const isThesisDocSendStep    = sub?.submissionType === "THESIS_DEFENSE" && pendingStep$?.stepOrder === THESIS_STEP.ADMIN_THESIS_SEND;
-  const isThesisDocForwardStep = sub?.submissionType === "THESIS_DEFENSE" && pendingStep$?.stepOrder === THESIS_STEP.ADMIN_THESIS_FORWARD;
   // The ADMIN check that generates the finance form (PROPOSAL 2, THESIS_DEFENSE 4); approving sends the email
   const isFinanceReviewStep = (sub?.submissionType === "PROPOSAL" || sub?.submissionType === "THESIS_DEFENSE")
     && pendingStep$?.stepOrder === financeStepOf(sub?.submissionType) && pendingStep$?.role === "ADMIN";
@@ -534,9 +526,9 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
   const latestCover = (sub?.uploads ?? [])
     .filter((u) => u.formType === "COVER_PAGE" && (uploadCutoff === null || new Date(u.uploadedAt).getTime() > uploadCutoff))
     .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())[0] ?? null;
-  // PROPOSAL step 10 and THESIS_DEFENSE steps 4, 11 and 15 need the package document stamped with the
-  // Faculty's LessPaper receipt number (steps 11 and 15 a new copy each — freshUploadCutoff)
-  const isLessPaperStep = isProposalSendStep || isThesisRelayStep || isThesisResultSendStep || isThesisDocSendStep;
+  // PROPOSAL step 10 and THESIS_DEFENSE steps 4 and 11 need the package document stamped with the
+  // Faculty's LessPaper receipt number (step 11 a new copy — freshUploadCutoff)
+  const isLessPaperStep = isProposalSendStep || isThesisRelayStep || isThesisResultSendStep;
   const latestLessPaper = (sub?.uploads ?? [])
     .filter((u) => u.formType === "LESSPAPER_RECEIPT" && (uploadCutoff === null || new Date(u.uploadedAt).getTime() > uploadCutoff))
     .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())[0] ?? null;
@@ -554,9 +546,6 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
     : isThesisForwardStep ? ADMIN_DEFENSE_FORWARD_CHECKS
     : isThesisResultCheckStep ? ADMIN_DEFENSE_RESULT_CHECKS
     : isThesisResultSendStep ? ADMIN_DEFENSE_SEND_CHECKS
-    : isThesisDocCheckStep ? ADMIN_DEFENSE_THESIS_CHECKS
-    : isThesisDocSendStep ? ADMIN_DEFENSE_THESIS_SEND_CHECKS
-    : isThesisDocForwardStep ? ADMIN_DEFENSE_THESIS_FORWARD_CHECKS
     : null;
   const [adminCheckState, setAdminCheckState] = useState<Record<string, boolean>>({});
   const adminAllChecked = !adminChecks || allChecked(adminChecks, adminCheckState);
@@ -1165,7 +1154,6 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
 
           {/* Task description card — numbered instructions for special admin steps */}
           {!sub.cancelRequested && isMyTurn && sub.status !== "REJECTED" && (isThesisRelayStep || isThesisForwardStep || isThesisResultCheckStep || isThesisResultSendStep
-            || isThesisDocCheckStep || isThesisDocSendStep || isThesisDocForwardStep
             || (sub.submissionType === "PROPOSAL" && (isFinanceReviewStep || isProposalVerifyStep || isProposalCoverStep || isProposalSendStep))) && (
             <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
               <div className="flex items-center gap-2">
@@ -1231,22 +1219,6 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
                   <li>นำส่งใบรายงานผลการสอบที่หัวหน้าภาควิชาลงนามแล้ว พร้อมบันทึกข้อความไปยังคณะวิศวกรรมศาสตร์</li>
                   <li>เลือกไฟล์เอกสารที่มีเลขรับโดยคณะผ่านระบบ LessPaper</li>
                   <li>ทำเครื่องหมายรายการตรวจสอบ แล้วกดอนุมัติเพื่อยืนยันว่านำส่งแล้ว</li>
-                </ol>
-              ) : isThesisDocCheckStep ? (
-                <ol className="list-decimal list-inside space-y-1.5 pl-1 text-sm text-gray-700">
-                  <li>ตรวจสอบไฟล์ที่นิสิตอัปโหลด (บ.4 + วิทยานิพนธ์ 5 หน้าแรก + เอกสาร DOCUMENTS FOR SUBMISSION OF COMPLETE THESIS)</li>
-                  <li>ทำเครื่องหมายรายการตรวจสอบ แล้วกดอนุมัติ — ระบบจะแจ้งหัวหน้าภาควิชาให้ลงนาม บ.4</li>
-                </ol>
-              ) : isThesisDocSendStep ? (
-                <ol className="list-decimal list-inside space-y-1.5 pl-1 text-sm text-gray-700">
-                  <li>นำส่ง บ.4 ที่หัวหน้าภาควิชาลงนามแล้ว และวิทยานิพนธ์ไปยังคณะวิศวกรรมศาสตร์</li>
-                  <li>เลือกไฟล์เอกสารที่มีเลขรับโดยคณะผ่านระบบ LessPaper</li>
-                  <li>ทำเครื่องหมายรายการตรวจสอบ แล้วกดอนุมัติเพื่อยืนยันว่านำส่งแล้ว</li>
-                </ol>
-              ) : isThesisDocForwardStep ? (
-                <ol className="list-decimal list-inside space-y-1.5 pl-1 text-sm text-gray-700">
-                  <li>เมื่อได้รับเอกสารจากคณะวิศวกรรมศาสตร์ที่คณบดีลงนามแล้ว ให้ส่งต่อให้นิสิต</li>
-                  <li>ทำเครื่องหมายยืนยัน และกดอนุมัติ — ระบบจะแจ้งนิสิตให้ยืนยันการส่งเอกสารเข้าระบบ iThesis</li>
                 </ol>
               ) : (
                 <ol className="list-decimal list-inside space-y-1.5 pl-1 text-sm text-gray-700">
