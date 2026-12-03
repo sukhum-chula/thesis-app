@@ -49,7 +49,7 @@ export function RoleSubmissionDetail({ submissionId, backPath }: Props) {
     || ((sub.committeeIds ?? []) as string[]).includes(user.id)
     || ((sub.invitedCommitteeIds ?? []) as string[]).includes(user.id)
     || ((sub as any).programChairId === user.id)
-    // The department chair signs every proposal's cover memo and every defense's ใบรายงานผลการสอบ + บ.4
+    // The department chair signs every proposal's cover memo and every defense's ใบรายงานผลการสอบ + graduation memo
     || users.some((u) => u.id === user.id && u.isDepartmentChair);
 
   if (!authorized) {
@@ -127,6 +127,9 @@ export function RoleSubmissionDetail({ submissionId, backPath }: Props) {
       11: ["EXAM_RESULT"],           // INVITED_EXAM_COMMITTEE signs ใบรายงานผล
       // Steps 12 (ADMIN check + result memo) and 14 (ADMIN send to the Faculty) — admin page
       13: ["EXAM_RESULT", "COVER_PAGE"], // DEPARTMENT_CHAIR signs ใบรายงานผล + the result memo
+      // Graduation (shown 12–16): student uploads (15), ADMIN checks + memo (17), ADMIN sends (19) — elsewhere
+      [THESIS_STEP.ADVISOR_GRAD_SIGN]: ["GRADUATION_DOCS"], // ADVISOR signs the cover form of the graduation documents
+      [THESIS_STEP.DEPT_CHAIR_GRAD]:   ["GRADUATION_MEMO"], // DEPARTMENT_CHAIR signs the graduation memo
     },
   };
   const formsToShow = currentStep

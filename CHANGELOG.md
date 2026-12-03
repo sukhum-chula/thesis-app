@@ -11,6 +11,31 @@ Write an entry for anything that changes behavior, permissions, routes or schema
 typo/formatting fixes. When a change replaces an earlier entry, edit or remove that entry rather
 than leaving both.
 
+## 2026-12 — graduation steps (not yet deployed)
+
+- **THESIS_DEFENSE is now 19 steps (shown 1–16).** stepOrder 15 (shown 12) changes from the student's
+  tick-only iThesis confirmation to uploading the graduation documents as one PDF (`GRADUATION_DOCS`):
+  the cover form แบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษา + CR60, ใบรายงานผลการสอบ, publication
+  evidence, English certificate. The iThesis confirmation moves into that step's checklist. **บ.4 is dropped entirely** — it no
+  longer exists, in iThesis either (the Nov 2026 entry below assumed iThesis took it over); its
+  checklist item and the "(บ.2 / บ.3 / บ.4)" form headers are gone. New:
+  16 advisor signs the cover form · 17 ADMIN checks the attachments (English certificate included) and
+  generates the graduation memo · 18 department chair signs it · 19 ADMIN delivers to the Faculty +
+  LessPaper, which completes the defense.
+- **Graduation memo generator**: `POST /api/submissions/[id]/graduation-memo` fills
+  `templates/graduation-memo-master.docx` (GPAX, semester, academic year typed by the admin;
+  ดุษฎีบัณฑิต for PhD). Filled values stay highlighted yellow; the admin removes the highlight before
+  converting to PDF (checklist item).
+- **Completion email to the student** (`sendDefenseCompleteEmail`) when a defense completes.
+- **Schema**: `FormType` gains `GRADUATION_DOCS`, `GRADUATION_MEMO` (`prisma db push` before deploy).
+- **Blank cover form** served at `/forms/graduation-checklist.pdf`.
+- Open defenses need rows 16–19: `scripts/add-graduation-steps.ts` (dry run by default, `--apply`).
+- **User manual — new edition `docs/user-manual-th-2026-12.pdf`** (ฉบับเดือนธันวาคม 2569, 48 pages):
+  16-step defense; new section "ขั้นที่ 12–16 · เอกสารสำเร็จการศึกษา" with five new card screenshots
+  (`img/56–60`). The November edition stays as `docs/user-manual-th-2026-11.pdf` (source
+  `docs/manual/manual-th-2026-11.html`).
+- **Version label**: `APP_VERSION` "Dec 2026", `package.json` `2026.12.0`.
+
 ## 2026-12-01 — release "Nov 2026"
 
 - **บ.4 moved to iThesis; THESIS_DEFENSE is now 15 steps (shown 1–12).** The student no longer

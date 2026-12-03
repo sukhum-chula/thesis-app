@@ -12,6 +12,14 @@ email-redirect safety net).
 
 ## Read this before touching real accounts or sending email
 
+- **The Dec 2026 graduation steps are built but NOT deployed** (THESIS_DEFENSE 15 → 19 steps; see
+  `CHANGELOG.md`). Deploying needs, in order: (1) `npx prisma db push` against production (direct
+  connection, port 5432) to add the `GRADUATION_DOCS`/`GRADUATION_MEMO` enum values — additive, but
+  without it every new upload fails; (2) push to `main`; (3) `npx tsx scripts/add-graduation-steps.ts`
+  (dry run) then `--apply` to give open defenses rows 16–19; delete the script afterwards. The matching
+  user-manual edition (`docs/user-manual-th-2026-12.pdf`) and `APP_VERSION` "Dec 2026" are ready. Verified so far only on a throwaway local database (build, memo generation for
+  master's/PhD, approval gates, the migration script); uploads were not tested.
+
 - **The "Nov 2026" release is deployed (2026-12-01) and its defense migration has run on production**
   (11 defenses → 15 steps; the one-off script was deleted afterwards, per the convention below). A
   defense built before it can no longer exist. The live site is **https://thesis-app-tau.vercel.app** —
@@ -67,11 +75,11 @@ accounts and test submissions listed here before (นางสาวสมร �
 
 | | |
 | --- | --- |
-| Local checkout | `~/thesis-app` (Ubuntu, Node 24 via nvm — `nvm use 24`; moved from Windows 2026-12-01) (if `next dev` panics with "Next.js package not found" after moving the folder, delete the copied `.next/`) |
+| Local checkout | `~/projects/thesis-app` (Ubuntu, Node 24 via nvm — `nvm use 24`; moved from Windows 2026-12-01, then from `~/thesis-app` to `~/projects/thesis-app` the same day) (if `next dev` panics with "Next.js package not found" after moving the folder, delete the copied `.next/`) |
 | `origin` | `https://github.com/sukhum-chula/thesis-app` |
 | `upstream` | `https://github.com/Jukkruu/thesis-app` (original author, read-only reference) |
 | Vercel | `thesis-app` under account `sukhums-4319` — auto-deploys on push to `main`; live at https://thesis-app-tau.vercel.app |
-| Backups | `~/thesis-app-backups/` (outside the repo on purpose) — DB dumps + storage files taken for the Nov 2026 defense-step removal; a rollback copy only, not test data |
+| Backups | `~/projects/thesis-app-backups/` (outside the repo on purpose; moved from `~/thesis-app-backups/` 2026-12-01) — DB dumps + storage files taken for the Nov 2026 defense-step removal; a rollback copy only, not test data |
 | Supabase | `tluqclmgbnciymxzknhh` (`ap-southeast-1`). The previous owner's project `jttfcoisygcqqshghkmn` is paused, not deleted — **still needs retiring** (revoke its service-role key, then delete it). |
 
 Not part of the app: the department's Thai form templates in the git-ignored `archive/forms/`
@@ -79,7 +87,7 @@ Not part of the app: the department's Thai form templates in the git-ignored `ar
 name) and the git-ignored `dataset/` folder (source PDFs/XLSX with real student and faculty data) —
 keep both, never commit either.
 
-`docs/user-manual-th-YYYY-MM.pdf` (one PDF per edition, current `2026-11`) is built from `docs/manual/` (paged.js HTML + screenshots, `npm run build`
+`docs/user-manual-th-YYYY-MM.pdf` (one PDF per edition, current `2026-12`) is built from `docs/manual/` (paged.js HTML + screenshots, `npm run build`
 there; see its README). Update it when a workflow change alters what users see.
 
 `scripts/` (committed): `migrate-supabase.mjs` (project-to-project copy, see

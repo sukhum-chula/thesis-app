@@ -74,12 +74,14 @@ const FILE_GROUPS_PROPOSAL: FileGroup[] = [
   { key: "faculty", label: "เอกสารอื่นๆ",                types: new Set<FormType>(["SIGNED", "EXAM_RESULT", "INVITE_LETTER", "VERY_GOOD_EVAL"]) },
 ];
 
-// THESIS_DEFENSE: phase-aware — B2+B3 / finance / cover page to the Faculty / from faculty / thesis
+// THESIS_DEFENSE: phase-aware — B2+B3 / finance / cover page to the Faculty / from faculty / graduation / (old) thesis
 const FILE_GROUPS_THESIS: FileGroup[] = [
   { key: "b2b3",    label: "บ.2 + บ.3 (เสนอผลการสอบ)",        types: new Set<FormType>(["B2", "B3"]) },
   { key: "finance", label: "เอกสารการเงิน",                     types: new Set<FormType>(["FINANCE_ATTACH", "FINANCE_DOC"]) },
   { key: "cover",   label: "เอกสารส่งคณะฯ",                     types: new Set<FormType>(["COVER_PAGE", "LESSPAPER_RECEIPT"]) },
   { key: "faculty", label: "เอกสารจากคณะและผลการสอบ",          types: new Set<FormType>(["SIGNED", "EXAM_RESULT", "INVITE_LETTER", "VERY_GOOD_EVAL"]) },
+  { key: "grad",    label: "เอกสารสำเร็จการศึกษา",               types: new Set<FormType>(["GRADUATION_DOCS", "GRADUATION_MEMO"]) },
+  // a defense built before Nov 2026 may still have these
   { key: "thesis",  label: "วิทยานิพนธ์ (ขั้นตอนสุดท้าย)",     types: new Set<FormType>(["B4", "THESIS"]) },
 ];
 

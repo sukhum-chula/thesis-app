@@ -337,6 +337,60 @@ function buildRejectedHtml(
 
 // ─── Welcome email (sent when an admin creates an account) ────────────────────
 
+// ─── Defense completed — sent to the student ─────────────────────────────────────────────
+// THESIS_DEFENSE's last step (THESIS_STEP.ADMIN_GRAD_SEND): the ADMIN has delivered the graduation
+// documents and the department-chair-signed memo to the Faculty. Sent wherever a defense becomes
+// COMPLETED (approve, admin_override_step). A failed send is logged, never thrown.
+export async function sendDefenseCompleteEmail(sub: {
+  id: string; title: string; studentId: string | null;
+}): Promise<void> {
+  if (!sub.studentId) return;
+  const u = await prisma.user.findUnique({ where: { id: sub.studentId } });
+  if (!u) return;
+  const loginLink = `${getAppUrl()}/login`;
+  const { error } = await sendMail({
+    to: u.email,
+    subject: `[ระบบจัดการวิทยานิพนธ์] ดำเนินการสอบวิทยานิพนธ์ครบทุกขั้นตอนแล้ว — ${sub.title}`,
+    html: buildDefenseCompleteHtml(formatUserName(u), u.email, sub.title, loginLink),
+  });
+  if (error) console.error(`[email/defense-complete] Send error (${u.email}):`, error.message);
+}
+
+function buildDefenseCompleteHtml(name: string, email: string, thesisTitle: string, loginLink: string): string {
+  const rName  = escapeHtml(name);
+  const rEmail = escapeHtml(email);
+  const tTitle = escapeHtml(thesisTitle);
+  return `
+    <div style="font-family:'Sarabun',sans-serif;max-width:600px;margin:0 auto;padding:24px;">
+      <div style="background:linear-gradient(135deg,#047857,#059669);border-radius:12px;padding:24px;color:white;margin-bottom:24px;">
+        <h1 style="margin:0;font-size:20px;">ระบบจัดการวิทยานิพนธ์</h1>
+        <p style="margin:8px 0 0;opacity:0.85;font-size:14px;">ภาควิชาวิศวกรรมเครื่องกล คณะวิศวกรรมศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย</p>
+      </div>
+
+      <p style="color:#374151;font-size:16px;">เรียน ${rName} <span style="color:#6b7280;font-size:14px;">(นิสิต)</span></p>
+      <p style="color:#374151;">ขอเรียนแจ้งให้ทราบว่า คำร้องสอบวิทยานิพนธ์ของท่านได้ดำเนินการครบทุกขั้นตอนในระบบแล้ว ภาควิชาฯ ได้นำส่งแบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษา พร้อมเอกสารแนบ และบันทึกข้อความขอเสนอรายชื่อผู้สำเร็จการศึกษาไปยังคณะฯ เรียบร้อยแล้ว</p>
+
+      <div style="background:#ecfdf5;border-left:4px solid #10b981;border-radius:0 8px 8px 0;padding:16px 20px;margin:20px 0;">
+        <p style="margin:0 0 4px;font-weight:700;color:#047857;font-size:13px;">หัวข้อวิทยานิพนธ์</p>
+        <p style="margin:0;color:#065f46;font-size:16px;font-weight:600;">${tTitle}</p>
+      </div>
+
+      <p style="color:#374151;margin:24px 0;">
+        ท่านสามารถเข้าสู่ระบบเพื่อดูเอกสารได้ที่ <a href="${loginLink}" style="color:#1d4ed8;word-break:break-all;">${loginLink}</a><br><br>
+        <span style="color:#6b7280;font-size:13px;">เข้าสู่ระบบด้วยอีเมล ${rEmail} และรหัสเข้าใช้งานของท่าน — หากลืมรหัสเข้าใช้งาน กรุณาติดต่อเจ้าหน้าที่ภาควิชาเพื่อขอรหัสใหม่</span>
+      </p>
+
+      <p style="color:#374151;margin-top:24px;">จึงเรียนมาเพื่อโปรดทราบ</p>
+      <p style="color:#374151;margin-top:16px;">ขอแสดงความนับถือ<br>ภาควิชาวิศวกรรมเครื่องกล<br>คณะวิศวกรรมศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย</p>
+
+      <p style="color:#6b7280;font-size:13px;border-top:1px solid #e5e7eb;padding-top:16px;margin-top:24px;">
+        อีเมลฉบับนี้ส่งจากระบบจัดการวิทยานิพนธ์โดยอัตโนมัติ กรุณาอย่าตอบกลับ<br>
+        หากมีข้อสงสัยกรุณาติดต่อเจ้าหน้าที่ภาควิชาวิศวกรรมเครื่องกล
+      </p>
+    </div>
+  `;
+}
+
 export interface WelcomeEmailData {
   userId: string;
   name: string;

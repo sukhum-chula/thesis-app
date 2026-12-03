@@ -99,6 +99,8 @@ export const FORM_LABELS: Record<FormType, string> = {
   VERY_GOOD_EVAL:"แบบประเมินวิทยานิพนธ์ดีมาก",
   COVER_PAGE:    "บันทึกข้อความส่งคณะวิศวกรรมศาสตร์",
   LESSPAPER_RECEIPT: "เอกสารที่มีเลขรับโดยคณะผ่านระบบ LessPaper",
+  GRADUATION_DOCS: "แบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษา และเอกสารแนบ",
+  GRADUATION_MEMO: "บันทึกข้อความขอเสนอรายชื่อผู้สำเร็จการศึกษา",
 };
 
 export const PROGRAM_LABELS: Record<string, string> = {
@@ -327,6 +329,8 @@ export const FORM_SHORT: Record<FormType, string> = {
   VERY_GOOD_EVAL:"แบบประเมินดีมาก",
   COVER_PAGE:    "บันทึกข้อความ",
   LESSPAPER_RECEIPT: "เอกสารเลขรับ LessPaper",
+  GRADUATION_DOCS: "เอกสารสำเร็จการศึกษา",
+  GRADUATION_MEMO: "บันทึกข้อความขอสำเร็จการศึกษา",
 };
 
 /** File format each form type must be uploaded in. FINANCE_ATTACH is filled in from a .docx
@@ -365,6 +369,9 @@ const FRESH_UPLOAD_AFTER_STEP: Record<string, Record<number, number>> = {
     [THESIS_STEP.ADVISOR_RESULT]:     THESIS_STEP.STUDENT_REPORT, // the advisor's signed แบบรายงานฯ + ใบรายงานผล
     [THESIS_STEP.DEPT_CHAIR_RESULT]:  THESIS_STEP.ADMIN_RESULT_CHECK, // the chair's signed memo must be newer than the unsigned one
     [THESIS_STEP.ADMIN_RESULT_SEND]:  THESIS_STEP.DEPT_CHAIR_RESULT,  // its LessPaper document
+    [THESIS_STEP.ADVISOR_GRAD_SIGN]:  THESIS_STEP.STUDENT_GRAD_DOCS, // the advisor-signed graduation documents
+    [THESIS_STEP.DEPT_CHAIR_GRAD]:    THESIS_STEP.ADMIN_GRAD_MEMO,   // the chair's signed graduation memo
+    [THESIS_STEP.ADMIN_GRAD_SEND]:    THESIS_STEP.DEPT_CHAIR_GRAD,   // the graduation package's LessPaper document
   },
 };
 /** Upload time (ms) a step's required files must be newer than, or null when any copy counts. */
@@ -400,7 +407,8 @@ export function isHiddenFromStudent(submissionType: string | null | undefined, f
 const SINGLE_VERSION_FORMS: Record<string, string[]> = {
   PROPOSAL: ["FINANCE_ATTACH", "COVER_PAGE", "LESSPAPER_RECEIPT"],
   // COVER_PAGE and LESSPAPER_RECEIPT keep every version for a defense: a defense built before
-  // 2026-10-06 has more than one cover page, and there are two LessPaper documents (steps 4 and 14)
+  // 2026-10-06 has more than one cover page, and there are three LessPaper documents (stepOrders 4,
+  // 14 and 19)
   // — shown as one slot with the older under ประวัติ
   THESIS_DEFENSE: ["FINANCE_ATTACH"],
 };
@@ -563,6 +571,15 @@ export const SIGN_CHECKS: Record<string, Record<number, B1Check[]>> = {
       ...SIGN_RESULT_CHECKS,
       { key: "mySignCover", group: "mySign", label: "ท่านลงนามในบันทึกข้อความแล้ว (1 ตำแหน่ง)" },
     ],
+    // shown as step 13 — the advisor signs the cover form of the student's graduation documents
+    [THESIS_STEP.ADVISOR_GRAD_SIGN]: [
+      { key: "mySignGrad",  group: "mySign", label: "ท่านลงนามในแบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษาแล้ว (1 ตำแหน่ง)" },
+      { key: "resultMatch", group: "mySign", label: "ผลการสอบในแบบตรวจสอบเอกสารฯ ตรงกับใบรายงานผลการสอบแล้ว" },
+    ],
+    // shown as step 15 — the department chair signs the graduation memo
+    [THESIS_STEP.DEPT_CHAIR_GRAD]: [
+      { key: "mySignCover", group: "mySign", label: "ท่านลงนามในบันทึกข้อความแล้ว (1 ตำแหน่ง)" },
+    ],
   },
 };
 
@@ -633,14 +650,62 @@ export const ADMIN_DEFENSE_SEND_CHECKS: B1Check[] = [
   { key: "emailSent", group: "confirm", label: "นำส่งใบรายงานผลการสอบ (หัวหน้าภาควิชาลงนามแล้ว) พร้อมบันทึกข้อความไปยังคณะฯ แล้ว" },
   LESSPAPER_CHECK,
 ];
-/** THESIS_DEFENSE THESIS_STEP.STUDENT_ITHESIS — the defense's last step; nothing is uploaded. บ.4 is
- *  handled entirely in iThesis since Nov 2026, so it is named on its own */
-export const DEFENSE_ITHESIS_CHECKS: B1Check[] = [
-  { key: "b4InIThesis", group: "confirm", label: "ส่ง บ.4 เข้าระบบ iThesis แล้ว" },
+/** THESIS_DEFENSE THESIS_STEP.STUDENT_GRAD_DOCS — one PDF: the cover form (แบบตรวจสอบเอกสารเพื่อ
+ *  ประกอบการสำเร็จการศึกษา, filled in; the advisor signs it at the next step) followed by its four
+ *  attachments in order. The student also confirms the iThesis submission. There is no บ.4 any more
+ *  (neither in this system nor in iThesis); `B4` stays in FormType only so old uploads still display.
+ *  The ADMIN checks the attachments themselves (ADMIN_GRAD_MEMO_CHECKS). */
+export const GRAD_ATTACHMENTS = [
+  "ผลการศึกษารายบุคคล (CR60)",
+  "ใบรายงานผลการสอบวิทยานิพนธ์",
+  "หลักฐานการเผยแพร่ผลงานทางวิชาการ",
+  "หลักฐานผ่านเกณฑ์การทดสอบภาษาอังกฤษ",
+] as const;
+export const DEFENSE_GRAD_DOCS_CHECKS: B1Check[] = [
+  { key: "coverFilled", group: "packet", label: "กรอกข้อมูลในแบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษาครบถ้วน และจัดเป็นหน้าแรกแล้ว (เว้นช่องลงนามของอาจารย์ที่ปรึกษาว่างไว้)" },
+  ...GRAD_ATTACHMENTS.map((doc, i): B1Check => ({ key: `attach${i + 1}`, group: "packet", label: `${i + 1}. แนบ${doc} แล้ว` })),
+  { key: "oneFile",     group: "packet",  label: "รวมแบบตรวจสอบเอกสารฯ และเอกสารแนบทั้ง 4 รายการเป็นไฟล์ PDF ไฟล์เดียวตามลำดับแล้ว" },
   { key: "iThesisDone", group: "confirm", label: "ส่งเอกสารที่จำเป็นทั้งหมดเข้าระบบ iThesis แล้ว" },
 ];
+/** THESIS_DEFENSE THESIS_STEP.ADMIN_GRAD_MEMO — the ADMIN checks the advisor-signed graduation documents
+ *  (including the English certificate) and generates the บันทึกขอเสนอรายชื่อผู้สำเร็จการศึกษา (.docx →
+ *  PDF, GRADUATION_MEMO). The generated memo keeps the template's yellow highlight on every filled-in
+ *  value so the ADMIN can check them; it must be removed before converting. */
+export const ADMIN_GRAD_MEMO_CHECKS: B1Check[] = [
+  { key: "advisorSigned", group: "verify", label: "อาจารย์ที่ปรึกษาลงนามในแบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษาแล้ว" },
+  { key: "cr60Ok",        group: "verify", label: "ผลการศึกษารายบุคคล (CR60) แสดงสถานะ \"ขอสำเร็จการศึกษา\" แล้ว" },
+  { key: "resultOk",      group: "verify", label: "ใบรายงานผลการสอบวิทยานิพนธ์ลงนามครบทุกท่านแล้ว และผลการสอบตรงกับแบบตรวจสอบเอกสารฯ" },
+  { key: "publicationOk", group: "verify", label: "หลักฐานการเผยแพร่ผลงานทางวิชาการเป็นไปตามระเบียบมหาวิทยาลัยแล้ว" },
+  { key: "englishOk",     group: "verify", label: "หลักฐานการทดสอบภาษาอังกฤษผ่านเกณฑ์ที่มหาวิทยาลัยหรือหลักสูตรกำหนดแล้ว" },
+  { key: "namesMatch",    group: "verify", label: "ชื่อและเลขประจำตัวนิสิตในเอกสารทุกฉบับตรงกันแล้ว" },
+  { key: "memoReady",     group: "cover",  label: "ข้อมูลในบันทึกข้อความถูกต้องครบถ้วนแล้ว" },
+  { key: "noHighlight",   group: "cover",  label: "ลบแถบสีเหลืองในบันทึกข้อความก่อนแปลงเป็น PDF แล้ว" },
+  { key: "memoUploaded",  group: "cover",  label: "อัปโหลดบันทึกข้อความเป็นไฟล์ PDF แล้ว" },
+];
+/** THESIS_DEFENSE THESIS_STEP.ADMIN_GRAD_SEND — the last step: the ADMIN delivers the department-chair-signed
+ *  memo + the graduation documents to the Faculty and uploads the LessPaper document; approving it
+ *  completes the defense and emails the student */
+export const ADMIN_GRAD_SEND_CHECKS: B1Check[] = [
+  { key: "coverSigned", group: "cover",   label: COVER_SIGNED_LABEL },
+  { key: "sent",        group: "confirm", label: "นำส่งบันทึกข้อความพร้อมแบบตรวจสอบเอกสารฯ และเอกสารแนบไปยังคณะฯ แล้ว" },
+  LESSPAPER_CHECK,
+];
 
-// Step names for thesis defense submissions (15 steps — see THESIS_ROLES / THESIS_STEP)
+/** The ภาคการศึกษา the graduation memo offers (THESIS_STEP.ADMIN_GRAD_MEMO) */
+export const SEMESTERS = ["ต้น", "ปลาย", "ฤดูร้อน"] as const;
+/** ภาคการศึกษา + ปีการศึกษา a memo dated `date` most likely reports — the ADMIN can change both.
+ *  Chula's academic year starts in August: Aug–Dec ต้น of that year; Jan–Jul ปลาย of the year before
+ *  (a ปลาย graduation list is sent after the semester ends — the department's own sample memo is
+ *  dated 23 Jul 2569 for ปลาย 2568). ฤดูร้อน is never guessed; the ADMIN picks it. */
+export function guessSemester(date: Date): { semester: string; academicYear: string } {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Bangkok", year: "numeric", month: "numeric" }).formatToParts(date);
+  const month = Number(parts.find((p) => p.type === "month")?.value);
+  const be = Number(parts.find((p) => p.type === "year")?.value) + 543;
+  if (month >= 8) return { semester: "ต้น", academicYear: String(be) };
+  return { semester: "ปลาย", academicYear: String(be - 1) };
+}
+
+// Step names for thesis defense submissions (19 steps — see THESIS_ROLES / THESIS_STEP)
 export const THESIS_STEP_NAMES: Record<number, string> = {
   1:  "นิสิตอัปโหลด บ.2 + บ.3 ของกรรมการทุกท่าน",
   2:  "เจ้าหน้าที่ตรวจรับ สร้างเอกสารการเงิน และอนุมัติ",
@@ -656,7 +721,11 @@ export const THESIS_STEP_NAMES: Record<number, string> = {
   12: "เจ้าหน้าที่ตรวจสอบเอกสารผลการสอบ และอัปโหลดบันทึกข้อความขอส่งผลสอบ",
   13: "หัวหน้าภาควิชาลงนาม ใบรายงานผล + บันทึกข้อความ",
   14: "เจ้าหน้าที่นำส่งใบรายงานผลการสอบพร้อมบันทึกข้อความไปคณะ และอัปโหลดเอกสารเลขรับ LessPaper",
-  15: "นิสิตยืนยันการส่งเอกสาร (รวม บ.4) เข้าระบบ iThesis",
+  15: "นิสิตอัปโหลดแบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษา และเอกสารแนบ (ไฟล์เดียว)",
+  16: "อาจารย์ที่ปรึกษาลงนามแบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษา",
+  17: "เจ้าหน้าที่ตรวจสอบเอกสารสำเร็จการศึกษา และอัปโหลดบันทึกข้อความขอเสนอรายชื่อผู้สำเร็จการศึกษา",
+  18: "หัวหน้าภาควิชาลงนามบันทึกข้อความขอเสนอรายชื่อผู้สำเร็จการศึกษา",
+  19: "เจ้าหน้าที่นำส่งเอกสารสำเร็จการศึกษาไปคณะ และอัปโหลดเอกสารเลขรับ LessPaper",
 };
 
 export function getStepName(stepOrder: number, submissionType?: string | null): string {

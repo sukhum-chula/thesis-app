@@ -559,7 +559,7 @@ export function DefenseForm({
     <>
       <FormHeader isProposal={false} icon={<GraduationCap className="w-5 h-5 text-white" />}
         title="ขอสอบวิทยานิพนธ์"
-        desc="คำร้องขอสอบวิทยานิพนธ์ (บ.2 / บ.3 / บ.4) — นำเข้าข้อมูลจากคำร้องโครงร่างที่เสร็จสมบูรณ์" />
+        desc="คำร้องขอสอบวิทยานิพนธ์ (บ.2 / บ.3) — นำเข้าข้อมูลจากคำร้องโครงร่างที่เสร็จสมบูรณ์" />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <Section icon={<BookOpen className="w-4 h-4" />} title="เลือกคำร้องโครงร่างที่จะนำเข้าข้อมูล">

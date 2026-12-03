@@ -65,6 +65,8 @@ enum FormType {
   VERY_GOOD_EVAL
   COVER_PAGE   // PROPOSAL step 12: บันทึกข้อความ signed by the department chair, sent to the Faculty
   LESSPAPER_RECEIPT // PROPOSAL step 12: เลขรับเอกสาร the Faculty issued through LessPaper
+  GRADUATION_DOCS  // THESIS_DEFENSE stepOrder 15–16: แบบตรวจสอบเอกสารฯ + CR60, ใบรายงานผล, publication, English certificate (one PDF)
+  GRADUATION_MEMO  // THESIS_DEFENSE stepOrder 17–18: บันทึกขอเสนอรายชื่อผู้สำเร็จการศึกษา (PDF), signed by the department chair
 }
 
 enum ProgramType {

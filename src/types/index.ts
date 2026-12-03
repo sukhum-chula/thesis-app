@@ -4,7 +4,7 @@ export type ExternalRequestStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type ProfessorType = "ME" | "CU";
 export type NameTitle ="PROF_DR" | "ASSOC_PROF_DR" | "ASST_PROF_DR" | "ASST_PROF" | "LECTURER_DR" | "DR" | "MR" | "MISS" | "MRS";
 
-export type FormType = "B1" | "B1A" | "B1B" | "B1C" | "B1D" | "B2" | "B3" | "B4" | "THESIS" | "SIGNED" | "FINANCE_DOC" | "FINANCE_ATTACH" | "EXAM_RESULT" | "INVITE_LETTER" | "VERY_GOOD_EVAL" | "COVER_PAGE" | "LESSPAPER_RECEIPT";
+export type FormType = "B1" | "B1A" | "B1B" | "B1C" | "B1D" | "B2" | "B3" | "B4" | "THESIS" | "SIGNED" | "FINANCE_DOC" | "FINANCE_ATTACH" | "EXAM_RESULT" | "INVITE_LETTER" | "VERY_GOOD_EVAL" | "COVER_PAGE" | "LESSPAPER_RECEIPT" | "GRADUATION_DOCS" | "GRADUATION_MEMO";
 export type ProgramType = "PHD" | "ME_MECH" | "ME_CPS";
 export type SubmissionType = "PROPOSAL" | "THESIS_DEFENSE";
 export type StepStatus = "PENDING" | "APPROVED" | "REJECTED" | "SKIPPED";

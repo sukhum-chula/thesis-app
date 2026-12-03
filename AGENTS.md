@@ -124,7 +124,7 @@ Every document is the one combined `B1` file (บ.วศ.1ก–ง, PDF). Each 
 | 13 | 9 | DEPARTMENT_CHAIR | Sign the memo, upload as new COVER_PAGE (newer than step 12) (`PROPOSAL_STEP.DEPT_CHAIR_COVER`) |
 | 14 | 10 | ADMIN | Deliver B1 + signed memo to the Faculty, upload `LESSPAPER_RECEIPT` (single version); `ADMIN_STEP10_CHECKS`; completes (`PROPOSAL_STEP.ADMIN_SEND`) |
 
-### THESIS_DEFENSE (15 steps, shown 1–12) — since Nov 2026
+### THESIS_DEFENSE (19 steps, shown 1–16) — since Dec 2026
 Committee signatures on ใบรายงานผลการสอบ (stepOrders 8–11) are shown as 8.1–8.x.
 
 | Step | Shown | Role | Action |
@@ -143,9 +143,13 @@ Committee signatures on ใบรายงานผลการสอบ (stepOr
 | 12 | 9 | ADMIN | Check results; generate the **result memo** (`COVER_PAGE`), upload as PDF; `ADMIN_DEFENSE_RESULT_CHECKS`; a ดีมาก result shows a note to check VERY_GOOD_EVAL (`ADMIN_RESULT_CHECK`) |
 | 13 | 10 | DEPARTMENT_CHAIR | Sign EXAM_RESULT + the memo (memo newer than step 12) (`DEPT_CHAIR_RESULT`) |
 | 14 | 11 | ADMIN | Deliver to the Faculty, upload a new LESSPAPER_RECEIPT (newer than step 13); `ADMIN_DEFENSE_SEND_CHECKS` (`ADMIN_RESULT_SEND`) |
-| 15 | 12 | STUDENT | Confirm only, nothing uploaded: every required document — **บ.4 included** — has been submitted to iThesis (`DEFENSE_ITHESIS_CHECKS`, button "ยืนยัน"); completes the defense (`STUDENT_ITHESIS`) |
+| 15 | 12 | STUDENT | Upload `GRADUATION_DOCS`: **one PDF** — the cover form แบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษา (filled in, advisor's signature blank; blank copy served from `public/forms/graduation-checklist.pdf`) followed by its 4 attachments in order (`GRAD_ATTACHMENTS`: CR60, ใบรายงานผลการสอบ, publication evidence, English certificate). The card also offers the department-chair-signed `EXAM_RESULT`. `DEFENSE_GRAD_DOCS_CHECKS` (cover form + one item per attachment + one file + iThesis submission, shown as one list with no group headings — `B1Checklist ungrouped`) (`STUDENT_GRAD_DOCS`) |
+| 16 | 13 | ADVISOR | Sign the cover form, upload the signed `GRADUATION_DOCS` (newer than step 15) (`ADVISOR_GRAD_SIGN`) |
+| 17 | 14 | ADMIN | Check the attachments, **English certificate included** (`ADMIN_GRAD_MEMO_CHECKS`); type GPAX / ภาคการศึกษา / ปีการศึกษา, generate the **graduation memo**, remove its yellow highlight, upload it as PDF (`GRADUATION_MEMO`) (`ADMIN_GRAD_MEMO`) |
+| 18 | 15 | DEPARTMENT_CHAIR | Sign the graduation memo, upload it (newer than step 17) (`DEPT_CHAIR_GRAD`) |
+| 19 | 16 | ADMIN | Deliver the memo + documents to the Faculty, upload a new LESSPAPER_RECEIPT (newer than step 18); `ADMIN_GRAD_SEND_CHECKS` (one list, no group headings); completes the defense and **emails the student** (`ADMIN_GRAD_SEND`) |
 
-**บ.4 is handled entirely by iThesis since Nov 2026.** The old stepOrders 15–19 (student uploads the combined B4 file → admin checks → department chair signs บ.4 → admin delivers + LessPaper → admin forwards the Dean-signed documents) were removed, and the iThesis confirmation moved from stepOrder 20 to 15. Existing defenses were converted on production at deploy time (2026-12-01) by a one-off script. `B4`/`THESIS` stay in the `FormType` enum and FileList only so older uploads still display.
+**There is no บ.4 any more** — not in this system and not in iThesis. The Nov 2026 release removed the in-system บ.4 steps; `B4`/`THESIS` stay in the `FormType` enum and FileList only so older uploads still display. **Dec 2026** turned the 15th step from a tick-only iThesis confirmation into the graduation-documents upload and appended stepOrders 16–19; open defenses get rows 16–19 from `scripts/add-graduation-steps.ts` (one-off, run after deploy, then deleted).
 
 Who signs what: ใบรายงานผลการสอบ = advisor, co-advisors, exam committee, head, externals, then the department chair (never the student or program chair). แบบรายงานฯ (`SIGNED`) = student (step 6) and advisor (step 7) only.
 
@@ -156,6 +160,8 @@ PROPOSAL:       1 → B1 · 2 → FINANCE_ATTACH · 4 → B1 (newer than step 3)
 THESIS_DEFENSE: 1 → B2 + one B3 per member · 2 → FINANCE_ATTACH · 4 → LESSPAPER_RECEIPT
                 6 → SIGNED, EXAM_RESULT, VERY_GOOD_EVAL · 7 → SIGNED, EXAM_RESULT (newer than step 6)
                 12 → COVER_PAGE · 13 → COVER_PAGE (newer than 12) · 14 → LESSPAPER_RECEIPT (newer than 13)
+                15 → GRADUATION_DOCS · 16 → GRADUATION_DOCS (newer than 15) · 17 → GRADUATION_MEMO
+                18 → GRADUATION_MEMO (newer than 17) · 19 → LESSPAPER_RECEIPT (newer than 18)
 ```
 "Newer than step N" is `freshUploadCutoff()` (`utils.ts`), the one rule for both server and client.
 
@@ -164,6 +170,7 @@ THESIS_DEFENSE: 1 → B2 + one B3 per member · 2 → FINANCE_ATTACH · 4 → LE
 ```
 PROPOSAL:       3,5,6,7,8,9,11 → B1 · 13 → COVER_PAGE
 THESIS_DEFENSE: 3 → B2 · 7 → SIGNED, EXAM_RESULT · 8–11 → EXAM_RESULT · 13 → EXAM_RESULT, COVER_PAGE
+                16 → GRADUATION_DOCS · 18 → GRADUATION_MEMO
 ```
 The ADMIN's ① download list per step is `ADMIN_STEP_FORMS` in `AdminSubmissionPanel`.
 
@@ -189,6 +196,7 @@ The ADMIN's ① download list per step is `ADMIN_STEP_FORMS` in `AdminSubmission
 
 ### Emails
 - `sendStepEmail()` on every advance; rejection uses the red `buildRejectedHtml` template (step + reason; `step.notes` stores only the raw reason).
+- `sendDefenseCompleteEmail()` tells the student when a THESIS_DEFENSE completes (the ADMIN's step 16, or an override that completes it).
 - `sendFinanceEmail()` fires on the ADMIN's approval of step 2 (`financeStepOf`, both types) with the latest FINANCE_ATTACH attached. Recipient: the designated finance-contact ADMIN, else `FINANCE_EMAIL`, else skipped.
 - Multi-member roles get the in-turn member's email (`specificMemberId`).
 - Formal Thai business-letter register (เรียน …, จึงเรียนมาเพื่อโปรดพิจารณาดำเนินการ, ขอแสดงความนับถือ + department signature).
@@ -232,17 +240,18 @@ Server (`admin_update`): account types are checked (`validateResolvedCommitteeAc
 ## Documents
 
 - **Versioning**: every form type has one display slot in `FileList` — the latest upload is current, older ones collapse under "ประวัติ". Non-student signers upload with the slot's real formType.
-- **Single-version types** (`isSingleVersionForm`, `keepOnlyLatestVersion()` in `src/lib/uploadVersions.ts`): FINANCE_ATTACH (both types), plus the PROPOSAL's COVER_PAGE and LESSPAPER_RECEIPT. A new copy deletes the old row + storage object. For THESIS_DEFENSE, COVER_PAGE and LESSPAPER_RECEIPT keep history (its three LessPaper uploads share one slot).
+- **Single-version types** (`isSingleVersionForm`, `keepOnlyLatestVersion()` in `src/lib/uploadVersions.ts`): FINANCE_ATTACH (both types), plus the PROPOSAL's COVER_PAGE and LESSPAPER_RECEIPT. A new copy deletes the old row + storage object. For THESIS_DEFENSE, COVER_PAGE, LESSPAPER_RECEIPT and the two GRADUATION_* types keep history (its three LessPaper uploads share one slot).
 - **Per-member uploads** (`PER_MEMBER_FORMS` / `isPerMemberForm()`, only the defense's B3): `POST /api/upload` requires a `memberId` on the committee; `FileList` and the admin list show one row per member.
-- **File formats** (`formFileKind()`, enforced by `POST /api/upload` via magic bytes): FINANCE_ATTACH is .docx only (ZIP containing `word/document.xml`); every other type is PDF only.
-- **Who may upload what**: FINANCE_ATTACH — ADMIN at step 2 only. COVER_PAGE / LESSPAPER_RECEIPT — ADMIN at their own steps; COVER_PAGE at the department-chair step — the department chair only.
+- **File formats** (`formFileKind()`, enforced by `POST /api/upload` via magic bytes): FINANCE_ATTACH is .docx only (ZIP containing `word/document.xml`); B1 and the GRADUATION_* types are PDF only; the server still lets the other types through as JPEG/PNG (the picker offers PDF only).
+- **Who may upload what**: FINANCE_ATTACH — ADMIN at step 2 only. COVER_PAGE / LESSPAPER_RECEIPT / GRADUATION_MEMO — ADMIN at their own steps; COVER_PAGE / GRADUATION_MEMO at the department-chair step — the department chair only. GRADUATION_DOCS — the student at stepOrder 15 (and while stepOrder 16 is REJECTED), the advisor at 16.
 - **Hidden from the student** (`isHiddenFromStudent()`): PROPOSAL FINANCE_ATTACH/FINANCE_DOC and THESIS FINANCE_ATTACH — dropped from the student's payloads (`mapSub`) and refused by the signed-URL route.
 - **Finance form** (step 2, both types): the "สร้างเอกสารการเงินแนบกรรมการสอบ" card → `POST /api/submissions/[id]/finance-attach` (ADMIN, only while step 2 is current). `src/lib/financeDoc.ts` fills the department's template (`templates/finance-attach-*.docx`, shipped via `outputFileTracingIncludes`) with student name/code, สาขาวิชา, and one numbered row per committee member (head → advisor → co-advisors → externals → exam committee). Date/credits/signature/totals are left blank. The admin may download, edit in Word, and re-upload; a replacement whose body text differs (`docxText()`) shows a warning. Anchors throw if the template changes.
+- **Graduation memo** (`POST /api/submissions/[id]/graduation-memo` `{gpax, semester, academicYear}`, ADMIN, only at THESIS stepOrder 17): `buildGraduationMemoDocx()` fills `templates/graduation-memo-master.docx` (the department's master's memo, sample row replaced by fake values) — date, ภาคการศึกษา/ปีการศึกษา (2× each), มหาบัณฑิต → ดุษฎีบัณฑิต for `PHD` (3×), สาขาวิชา, name, code, GPAX, exam result (`defenseExamResult()`), advisor, department chair; always "1 ราย" (one memo per student). Every filled value is **highlighted yellow on purpose** and the highlight is kept in the output — the admin removes it before converting (a checklist item). `guessSemester()` pre-fills the semester. Returned as .docx, not stored; uploaded as PDF `GRADUATION_MEMO`.
 - **Memos** (`POST /api/submissions/[id]/cover-memo`, ADMIN, only at the memo step — `MEMO_STEP` per type): `src/lib/coverMemoDoc.ts` fills `templates/cover-memo-proposal.docx` (PROPOSAL step 12) or `templates/cover-memo-defense-result.docx` (THESIS step 12) — memo date = today, student/code, program, title, and the department chair's name. Returned as .docx, **not stored**; the admin converts to PDF and uploads it in the same card.
 - **Download vs preview** (`src/lib/utils.ts`, both take the upload `id`): `downloadFile()` (signed URL → fetch → blob → `<a download>`, used for "ดาวน์โหลดเอกสารเพื่อลงนาม") and `previewFile()` (signed URL → new tab, everywhere else).
 - **Sent-back signer keeps their upload**: in `SignatureButton`, a copy uploaded after `previousActiveStep()` was approved fills its slot (preview + "เปลี่ยนไฟล์") and counts as ready. `CommitteeSignPanel` doesn't do this (a newer copy may be another member's).
 - **Admin per-step list** hides uploads on future PENDING steps (`isFutureStep`).
-- **`FileList` groups** (`FILE_GROUPS_PROPOSAL` / `FILE_GROUPS_THESIS`): PROPOSAL — เอกสารหลัก / เอกสารการเงิน / เอกสารส่งคณะฯ / เอกสารอื่นๆ; THESIS — บ.2+บ.3 / เอกสารการเงิน / เอกสารส่งคณะฯ / เอกสารจากคณะและผลการสอบ / วิทยานิพนธ์. Labels are Thai form names (FORM_SHORT + FORM_LABELS), never filenames. FileList shows its own count — don't add one to `title`.
+- **`FileList` groups** (`FILE_GROUPS_PROPOSAL` / `FILE_GROUPS_THESIS`): PROPOSAL — เอกสารหลัก / เอกสารการเงิน / เอกสารส่งคณะฯ / เอกสารอื่นๆ; THESIS — บ.2+บ.3 / เอกสารการเงิน / เอกสารส่งคณะฯ / เอกสารจากคณะและผลการสอบ / เอกสารสำเร็จการศึกษา / วิทยานิพนธ์ (old defenses only). Labels are Thai form names (FORM_SHORT + FORM_LABELS), never filenames. FileList shows its own count — don't add one to `title`.
 
 ---
 

@@ -1,7 +1,7 @@
 import { readFile } from "fs/promises";
 import path from "path";
 import JSZip from "jszip";
-import { PROGRAM_LABELS } from "@/lib/utils";
+import { PROGRAM_LABELS, formatUserName } from "@/lib/utils";
 
 // ─── Shared helpers ─────────────────────────────────────────────────────────────────────
 
@@ -190,6 +190,94 @@ export async function buildDefenseResultMemoDocx(data: DefenseResultMemoData): P
   xml = setRunText(xml, DEFENSE_SAMPLE.branch, `สาขาวิชา${branch}เรื่อง `);
   xml = setRunText(xml, DEFENSE_SAMPLE.topic, data.title || BLANK);
   xml = setRunText(xml, DEFENSE_SAMPLE.chair, signerLine(data.chair));
+
+  zip.file("word/document.xml", xml);
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
+// ─── THESIS_DEFENSE: บันทึกข้อความ "ขอเสนอรายชื่อผู้สำเร็จการศึกษา" ─────────────────────────
+
+/**
+ * Fills the department's บันทึกข้อความ "ขอเสนอรายชื่อผู้สำเร็จการศึกษา ระดับบัณฑิตศึกษา"
+ * (templates/graduation-memo-master.docx — the department's master's-degree file with its sample row
+ * replaced by fake values and every filled-in value highlighted yellow) for one THESIS_DEFENSE at
+ * THESIS_STEP.ADMIN_GRAD_MEMO (shown as step 14). The ADMIN converts it to PDF and uploads it as
+ * GRADUATION_MEMO; the department chair signs it at the next step (THESIS_STEP.DEPT_CHAIR_GRAD).
+ *
+ * One memo per student, so the count stays "1 ราย". Filled: the memo date (the day it is generated),
+ * ภาคการศึกษา + ปีการศึกษา (2 places each, typed by the ADMIN), the degree (มหาบัณฑิต, or ดุษฎีบัณฑิต
+ * for PHD — 3 places), the สาขาวิชา, student name, student code, GPAX (typed by the ADMIN), the
+ * exam result, the advisor, and the department chair under the signature line.
+ *
+ * The yellow highlight is kept on purpose — it shows the ADMIN which values were filled in; the ADMIN
+ * removes it before converting (ADMIN_GRAD_MEMO_CHECKS). Same exact-run-match rule as the memos above.
+ */
+const GRADUATION_TEMPLATE_PATH = path.join(process.cwd(), "templates", "graduation-memo-master.docx");
+
+export type GraduationMemoData = {
+  studentName: string;
+  studentCode: string;
+  program: string | null;
+  /** ภาคการศึกษา — "ต้น" / "ปลาย" / "ฤดูร้อน" */
+  semester: string;
+  /** ปีการศึกษา (พ.ศ.), e.g. "2568" */
+  academicYear: string;
+  gpax: string;
+  examResult: string | null;
+  advisor: { title: string | null; name: string } | null;
+  chair: MemoSigner;
+  date: Date;
+};
+
+const GRADUATION_SAMPLE = {
+  day: "23",
+  month: "กรกฏาคม  ",
+  year: "2569",
+  semester: "ปลาย ",           // 2× — the เรื่อง line and the body
+  yearSubject: "2568",
+  yearBody: "2568 ",
+  degree: "มหาบัณฑิต",         // 2× — สิ่งที่ส่งมาด้วย and the table's หลักสูตร line
+  degreeHead: "มหา",           // the body's degree is split "มหา" + "บัณฑิต"
+  branch: "วิศวกรรมเครื่องกล",  // the table's สาขาวิชา
+  title: "นาย ",               // the name we fill already carries its title
+  firstName: "ทดสอบ",
+  lastName: "ตัวอย่าง",
+  code: "6800000000",
+  gpax: "0.00",
+  result: "ผ่าน",
+  advisor: "รศ.ดร.ทดสอบ อาจารย์",
+  chair: "ศ.ดร.ไพโรจน์ สิงหถนัดกิจ",
+};
+
+export async function buildGraduationMemoDocx(data: GraduationMemoData): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(await readFile(GRADUATION_TEMPLATE_PATH));
+  const doc = zip.file("word/document.xml");
+  if (!doc) throw new Error("graduation memo template: word/document.xml missing");
+  let xml = await doc.async("string");
+
+  const date = thaiDateParts(data.date);
+  const phd = data.program === "PHD";
+  const S = GRADUATION_SAMPLE;
+
+  xml = setRunText(xml, S.day, date.day);
+  xml = setRunText(xml, S.month, `${date.month}  `);
+  xml = setRunText(xml, S.year, date.year);
+  xml = setRunText(xml, S.semester, `${data.semester || BLANK} `, 2);
+  xml = setRunText(xml, S.yearSubject, data.academicYear || BLANK);
+  xml = setRunText(xml, S.yearBody, `${data.academicYear || BLANK} `);
+  if (phd) {
+    xml = setRunText(xml, S.degree, "ดุษฎีบัณฑิต", 2);
+    xml = setRunText(xml, S.degreeHead, "ดุษฎี");
+  }
+  xml = setRunText(xml, S.branch, programParts(data.program).branch ?? BLANK);
+  xml = setRunText(xml, S.title, "");
+  xml = setRunText(xml, S.firstName, data.studentName || BLANK);
+  xml = setRunText(xml, S.lastName, "");
+  xml = setRunText(xml, S.code, data.studentCode || BLANK);
+  xml = setRunText(xml, S.gpax, data.gpax || BLANK);
+  xml = setRunText(xml, S.result, data.examResult || BLANK);
+  xml = setRunText(xml, S.advisor, data.advisor ? formatUserName(data.advisor) : BLANK);
+  xml = setRunText(xml, S.chair, data.chair ? formatUserName(data.chair) : BLANK);
 
   zip.file("word/document.xml", xml);
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });

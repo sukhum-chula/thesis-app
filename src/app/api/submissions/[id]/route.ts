@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getStepName, ROLE_LABELS, PROGRAM_LABELS, formatUserName, freshUploadCutoff, isHiddenFromStudent, FORM_SHORT, examResultFromNotes, DEFENSE_EXAM_RESULTS } from "@/lib/utils";
 import type { FormType } from "@/types";
-import { sendStepEmail, sendFinanceEmail } from "@/lib/email";
+import { sendStepEmail, sendFinanceEmail, sendDefenseCompleteEmail } from "@/lib/email";
 import { deleteFolder } from "@/lib/supabase";
 import { buildWorkflowSteps, planCommitteeStepSync, currentTurn, THESIS_STEP, PROPOSAL_STEP, committeeRoster, previousActiveStep } from "@/lib/workflowSteps";
 import { stepNumbering } from "@/lib/stepNumbering";
@@ -145,7 +145,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const sub = await getSub(id);
   if (!sub) return NextResponse.json({ error: "Not found" }, { status: 404 });
   // The department chair is involved in every submission (signs the proposal's cover memo and the
-  // defense's ใบรายงานผลการสอบ + บ.4)
+  // defense's ใบรายงานผลการสอบ + graduation memo)
   const isDeptChair = (await getDepartmentChairUserId()) === userId;
   if ((sub as any).cancelRequested && !["accept_cancel", "decline_cancel"].includes(action))
     return NextResponse.json({ error: "คำร้องนี้มีคำขอยกเลิกที่รอการอนุมัติ ไม่สามารถดำเนินการอื่นได้ในขณะนี้" }, { status: 400 });
@@ -203,6 +203,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           [THESIS_STEP.ADMIN_RESULT_CHECK]: ["COVER_PAGE"],      // the generated บันทึกข้อความ ขอส่งผลสอบ, converted to PDF
           [THESIS_STEP.DEPT_CHAIR_RESULT]:  ["COVER_PAGE"],      // the department chair's signed copy (freshUploadCutoff)
           [THESIS_STEP.ADMIN_RESULT_SEND]: ["LESSPAPER_RECEIPT"], // a new one (freshUploadCutoff) — the result's package
+          [THESIS_STEP.STUDENT_GRAD_DOCS]: ["GRADUATION_DOCS"],  // cover form + 4 attachments, one PDF
+          [THESIS_STEP.ADVISOR_GRAD_SIGN]: ["GRADUATION_DOCS"],  // the advisor-signed copy (freshUploadCutoff)
+          [THESIS_STEP.ADMIN_GRAD_MEMO]:   ["GRADUATION_MEMO"],  // the generated memo, converted to PDF
+          [THESIS_STEP.DEPT_CHAIR_GRAD]:   ["GRADUATION_MEMO"],  // the department chair's signed copy (freshUploadCutoff)
+          [THESIS_STEP.ADMIN_GRAD_SEND]:   ["LESSPAPER_RECEIPT"], // a new one (freshUploadCutoff) — the graduation package
         },
       };
       const subType = sub.submissionType ?? "PROPOSAL";
@@ -273,6 +278,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           });
           try { await sendStepEmail({ role: "ADMIN", sub, stepName: "Proposal เสร็จสมบูรณ์" }); } catch (e) { console.error("[email/proposal-complete]", e); }
         }
+      }
+      if (sub.submissionType === "THESIS_DEFENSE") {
+        try { await sendDefenseCompleteEmail(sub); } catch (e) { console.error("[email/defense-complete]", e); }
       }
     } else {
       const nextStep = sub.workflowSteps.find((s: any) => s.stepOrder > step.stepOrder && s.status === "PENDING");
@@ -840,6 +848,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       await prisma.notification.create({
         data: { recipientId: sub.studentId, message: overrideMsg, detail: sub.title, submissionId: id, type: isComplete ? "approved" : decision === "APPROVED" ? "info" : "rejected" },
       });
+      // Completing a defense by override emails the student too — only when this override is what
+      // completed it (it wasn't already COMPLETED)
+      if (isComplete && decision === "APPROVED" && sub.submissionType === "THESIS_DEFENSE" && sub.status !== "COMPLETED") {
+        try { await sendDefenseCompleteEmail(sub); } catch (e) { console.error("[email/defense-complete]", e); }
+      }
     }
 
   }

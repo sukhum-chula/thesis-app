@@ -25,7 +25,7 @@ export const PROPOSAL_STEP = {
   ADMIN_SEND:       14, // ADMIN sends to the Faculty + uploads the LessPaper document
 } as const;
 
-// THESIS_DEFENSE: 15 steps — บ.2/3 through the student's iThesis confirmation. Restructured 2026-09-30, again
+// THESIS_DEFENSE: 19 steps — บ.2/3 through the graduation memo (Dec 2026). Restructured 2026-09-30, again
 // 2026-10-01: the committee's บ.3 evaluations are collected OUTSIDE the system (the student and
 // advisor contact each member) and uploaded by the student at step 1, one copy per member
 // (FormUpload.memberId); บ.2 is uploaded at step 1 already signed by the student, the advisor and
@@ -35,9 +35,12 @@ export const PROPOSAL_STEP = {
 // committee, external) and then the department chair — never the student or the program chair;
 // แบบรายงานการเสนอผลงานฯ only by the student and the advisor. After the committee signs, the ADMIN checks, the department chair
 // (หัวหน้าภาควิชา, SystemSetting departmentChair) signs it, and the ADMIN sends it to the Faculty
-// with a cover page. The student then confirms that every required document — บ.4 included, which
-// iThesis handles since Nov 2026 (the in-system บ.4 upload/check/sign/send steps were removed) — is in
-// the iThesis system, which completes the defense. Refer to steps through THESIS_STEP below, never bare numbers.
+// with a cover page. The student then uploads the graduation documents as one PDF (cover form +
+// CR60, ใบรายงานผล, publication evidence, English certificate) and confirms the iThesis submission
+// (there is no บ.4 any more); the advisor signs the cover form; the ADMIN checks the
+// attachments and generates the บันทึกขอเสนอรายชื่อผู้สำเร็จการศึกษา memo; the department chair
+// signs it; the ADMIN delivers it to the Faculty (LessPaper), which completes the defense and emails
+// the student. Refer to steps through THESIS_STEP below, never bare numbers.
 export const THESIS_ROLES = [
   "STUDENT",               // 1  upload B2 (signed by student + advisor + head) + one signed B3 per member
   "ADMIN",                 // 2  check + generate FINANCE_ATTACH → approve sends the finance email
@@ -53,7 +56,11 @@ export const THESIS_ROLES = [
   "ADMIN",                 // 12 check the signed ใบรายงานผล + แบบรายงานฯ; generate the ขอส่งผลสอบ memo (.docx) → upload it as PDF (COVER_PAGE)
   "DEPARTMENT_CHAIR",      // 13 department chair signs ใบรายงานผล (its last signature) + the memo
   "ADMIN",                 // 14 deliver both to the Faculty + upload the LessPaper document
-  "STUDENT",               // 15 confirm every required document (incl. บ.4) was submitted to iThesis — last step
+  "STUDENT",               // 15 upload the graduation documents (one PDF) + confirm iThesis
+  "ADVISOR",               // 16 sign the cover form (แบบตรวจสอบเอกสารฯ) in that PDF
+  "ADMIN",                 // 17 check the attachments; generate the graduation memo (.docx) → upload it as PDF
+  "DEPARTMENT_CHAIR",      // 18 sign the graduation memo
+  "ADMIN",                 // 19 deliver to the Faculty + LessPaper — last step; emails the student
 ] as const;
 
 /** Named THESIS_DEFENSE stepOrders for the steps code branches on — use these, never bare numbers,
@@ -69,7 +76,11 @@ export const THESIS_STEP = {
   ADMIN_RESULT_CHECK: 12, // ADMIN checks the committee-signed ใบรายงานผล + แบบรายงานฯ, generates the result memo (COVER_PAGE)
   DEPT_CHAIR_RESULT:  13, // department chair signs ใบรายงานผล + the result memo (role DEPARTMENT_CHAIR)
   ADMIN_RESULT_SEND:  14, // ADMIN delivers both to the Faculty + uploads the LessPaper document
-  STUDENT_ITHESIS:    15, // student confirms every required document (incl. บ.4) is in iThesis (no upload) — last step
+  STUDENT_GRAD_DOCS:  15, // one PDF (GRADUATION_DOCS): cover form + CR60, ใบรายงานผล, publication, English certificate; confirms iThesis
+  ADVISOR_GRAD_SIGN:  16, // advisor signs the cover form, uploads the signed PDF (newer than step 15)
+  ADMIN_GRAD_MEMO:    17, // ADMIN checks the attachments, generates the graduation memo → uploads it as PDF (GRADUATION_MEMO)
+  DEPT_CHAIR_GRAD:    18, // department chair signs the graduation memo (newer than step 17)
+  ADMIN_GRAD_SEND:    19, // ADMIN delivers to the Faculty + LESSPAPER_RECEIPT (newer than step 18) — last step
 } as const;
 
 /** The ADMIN step that generates the finance attachment (and whose approval emails it), by type:

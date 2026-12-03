@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { WorkflowTimeline } from "@/components/WorkflowTimeline";
 import {
-  FileUploader, SectionLabel, DownloadRow, ActionError, postUpload, ACTION_CARD, PRIMARY_BUTTON,
+  FileUploader, SectionLabel, DownloadRow, BlankFormRow, ActionError, postUpload, ACTION_CARD, PRIMARY_BUTTON,
 } from "@/components/FileUploader";
 import { SubmissionStatusBadge } from "@/components/StatusBadge";
-import { ROLE_LABELS, FORM_SHORT, getStepName, formatDate, toUserErrorMessage, formatUserName, B1_CHECKS, B1_STEP4_CHECKS, DEFENSE_STEP1_CHECKS, DEFENSE_STEP6_CHECKS, DEFENSE_ITHESIS_CHECKS, freshUploadCutoff,
+import { ROLE_LABELS, FORM_SHORT, getStepName, formatDate, toUserErrorMessage, formatUserName, B1_CHECKS, B1_STEP4_CHECKS, DEFENSE_STEP1_CHECKS, DEFENSE_STEP6_CHECKS, DEFENSE_GRAD_DOCS_CHECKS, GRAD_ATTACHMENTS, freshUploadCutoff,
  } from "@/lib/utils";
 import { THESIS_STEP, committeeRoster, isPerMemberForm } from "@/lib/workflowSteps";
 import { B1Checklist, allChecked } from "@/components/B1Checklist";
@@ -30,6 +30,10 @@ type StepSuggestion = {
   /** Forms the student continues from the system's latest copy (download it here) rather than
    *  a blank form from the department site */
   continueFromLatest?: FormType[];
+  /** A blank form this app serves (public/forms/…), offered in the ① download section */
+  blankForm?: { href: string; title: string; fileName: string };
+  /** Heading of the ① download section (default: "ดาวน์โหลดเอกสารเพื่อกรอกข้อมูลต่อ") */
+  downloadHeading?: string;
 };
 
 // Per-type step suggestions — keyed by submissionType → stepOrder
@@ -52,6 +56,17 @@ const SUGGESTED_BY_STEP: Record<string, Record<number, StepSuggestion>> = {
         VERY_GOOD_EVAL: "แบบประเมินวิทยานิพนธ์ดีมาก (ไฟล์ PDF) — อัปโหลดทุกกรณี: หากผลการสอบเป็น ดีมาก ให้กรอกข้อมูลให้ครบถ้วน หากไม่ใช่ ให้อัปโหลดฉบับว่าง อาจารย์ที่ปรึกษาจะเลือกผลการสอบในขั้นตอนถัดไป",
       },
     },
+    // One PDF: the cover form, then its four attachments in order; the advisor signs the cover form next.
+    // ใบรายงานผล is offered from the system — the department chair's signed copy (stepOrder 13).
+    [THESIS_STEP.STUDENT_GRAD_DOCS]: {
+      forms: ["GRADUATION_DOCS"], label: "แบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษา และเอกสารแนบ (ไฟล์เดียว)",
+      warnings: {
+        GRADUATION_DOCS: `ไฟล์ PDF ไฟล์เดียว เรียงตามลำดับ: แบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษา (กรอกข้อมูลครบถ้วน เว้นช่องลงนามของอาจารย์ที่ปรึกษาว่างไว้ — อาจารย์ที่ปรึกษาจะลงนามในขั้นตอนถัดไป) ตามด้วย ${GRAD_ATTACHMENTS.map((d, i) => `${i + 1}) ${d}`).join(" ")}`,
+      },
+      continueFromLatest: ["EXAM_RESULT"],
+      blankForm: { href: "/forms/graduation-checklist.pdf", title: "แบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษา", fileName: "แบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษา.pdf" },
+      downloadHeading: "ดาวน์โหลดเอกสาร",
+    },
   },
 };
 
@@ -64,7 +79,7 @@ const SUBMIT_LABEL: Record<string, Record<number, string>> = {
   THESIS_DEFENSE: {
     [THESIS_STEP.STUDENT_B2_B3]:  "ส่งต่อ",
     [THESIS_STEP.STUDENT_REPORT]: "ส่งต่อ",
-    [THESIS_STEP.STUDENT_ITHESIS]: "ยืนยัน",
+    [THESIS_STEP.STUDENT_GRAD_DOCS]: "ส่งต่อ",
   },
 };
 
@@ -74,7 +89,7 @@ const B1_STEP_CHECKS: Record<string, Record<number, typeof B1_CHECKS>> = {
   THESIS_DEFENSE: {
     [THESIS_STEP.STUDENT_B2_B3]:  DEFENSE_STEP1_CHECKS,
     [THESIS_STEP.STUDENT_REPORT]: DEFENSE_STEP6_CHECKS,
-    [THESIS_STEP.STUDENT_ITHESIS]: DEFENSE_ITHESIS_CHECKS, // confirm only — no upload
+    [THESIS_STEP.STUDENT_GRAD_DOCS]: DEFENSE_GRAD_DOCS_CHECKS,
   },
 };
 // Checklist heading per student step (default: "กรุณาตรวจสอบก่อนส่ง")
@@ -83,7 +98,7 @@ const CHECKLIST_TITLE: Record<string, Record<number, string>> = {
   THESIS_DEFENSE: {
     [THESIS_STEP.STUDENT_B2_B3]:   "กรุณาตรวจสอบ บ.2 และ บ.3 ก่อนส่ง",
     [THESIS_STEP.STUDENT_REPORT]:  "กรุณาตรวจสอบแบบรายงานการเสนอผลงานฯ ก่อนส่ง",
-    [THESIS_STEP.STUDENT_ITHESIS]: "กรุณาตรวจสอบก่อนยืนยัน",
+    [THESIS_STEP.STUDENT_GRAD_DOCS]: "กรุณาตรวจสอบเอกสารสำเร็จการศึกษาก่อนส่ง",
   },
 };
 
@@ -186,7 +201,7 @@ export function StudentSubmissionActions({ submissionId }: { submissionId: strin
   const stepDownloads = [
     ...(suggested?.continueFromLatest ?? []).flatMap((ft) => {
       const u = latestBeforeStep(ft);
-      return u ? [{ upload: u, title: `${FORM_SHORT[ft]} ฉบับล่าสุดในระบบ` }] : [];
+      return u ? [{ upload: u, title: ft === "EXAM_RESULT" ? "ใบรายงานผลการสอบวิทยานิพนธ์ (หัวหน้าภาควิชาลงนามแล้ว)" : `${FORM_SHORT[ft]} ฉบับล่าสุดในระบบ` }] : [];
     }),
   ];
 
@@ -368,9 +383,7 @@ export function StudentSubmissionActions({ submissionId }: { submissionId: strin
           <div>
             <p className="text-blue-800 font-bold text-lg">ถึงคิวของท่านแล้ว</p>
             <p className="text-blue-600 text-sm mt-1">
-              {subType === "THESIS_DEFENSE" && currentStep?.stepOrder === THESIS_STEP.STUDENT_ITHESIS
-                ? "กรุณาส่งเอกสารที่จำเป็นทั้งหมดเข้าระบบ iThesis แล้วทำเครื่องหมายยืนยันด้านล่าง และกด ยืนยัน"
-                : suggested
+              {suggested
                 ? `กรุณาอัปโหลด${suggested.label} แล้วกด ส่งต่อ`
                 : "กรุณาอัปโหลดเอกสารที่จำเป็น แล้วกด ส่งต่อ"}
             </p>
@@ -583,10 +596,11 @@ export function StudentSubmissionActions({ submissionId }: { submissionId: strin
                 </p>
               </div>
 
-              {stepDownloads.length > 0 && (
+              {(stepDownloads.length > 0 || suggested?.blankForm) && (
                 <div>
-                  <SectionLabel n={1}>ดาวน์โหลดเอกสารเพื่อกรอกข้อมูลต่อ</SectionLabel>
+                  <SectionLabel n={1}>{suggested?.downloadHeading ?? "ดาวน์โหลดเอกสารเพื่อกรอกข้อมูลต่อ"}</SectionLabel>
                   <div className="space-y-2">
+                    {suggested?.blankForm && <BlankFormRow {...suggested.blankForm} />}
                     {stepDownloads.map((d) => (
                       <DownloadRow key={d.upload.id} upload={d.upload} submissionTitle={sub.title} title={d.title} />
                     ))}
@@ -596,7 +610,7 @@ export function StudentSubmissionActions({ submissionId }: { submissionId: strin
 
               {suggested && (
                 <div>
-                  <SectionLabel n={1 + (stepDownloads.length > 0 ? 1 : 0)} required>อัปโหลดเอกสาร</SectionLabel>
+                  <SectionLabel n={1 + (stepDownloads.length > 0 || suggested.blankForm ? 1 : 0)} required>อัปโหลดเอกสาร</SectionLabel>
                   <div className="space-y-4">
                     {stepForms.map((ft, idx) => {
                       const existing = effectiveUploads
@@ -664,6 +678,7 @@ export function StudentSubmissionActions({ submissionId }: { submissionId: strin
                   checks={b1StepChecks}
                   value={b1Checks}
                   onChange={setB1Checks}
+                  ungrouped={subType === "THESIS_DEFENSE" && currentStep?.stepOrder === THESIS_STEP.STUDENT_GRAD_DOCS}
                 />
               )}
 

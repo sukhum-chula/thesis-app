@@ -121,7 +121,7 @@ export function DefenseDraftReview({ submissionId }: { submissionId: string }) {
         isProposal={false}
         icon={<GraduationCap className="w-5 h-5 text-white" />}
         title="ตรวจสอบคำร้องขอสอบวิทยานิพนธ์ (ฉบับร่าง)"
-        desc="คำร้องขอสอบวิทยานิพนธ์ (บ.2 / บ.3 / บ.4)"
+        desc="คำร้องขอสอบวิทยานิพนธ์ (บ.2 / บ.3)"
       />
 
       <div className="flex items-start gap-3 bg-indigo-50 border border-indigo-200 rounded-2xl p-4">

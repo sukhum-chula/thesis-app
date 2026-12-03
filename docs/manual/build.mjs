@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const CURRENT_EDITION = "2026-11"; // bump together with APP_VERSION (src/lib/config.ts)
+const CURRENT_EDITION = "2026-12"; // bump together with APP_VERSION (src/lib/config.ts)
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const edition = process.argv[2] ?? CURRENT_EDITION;

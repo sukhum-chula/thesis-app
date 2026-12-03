@@ -53,7 +53,7 @@ export async function GET() {
       { programChairId: userId },
     ];
     if (chairedPrograms.length) or.push({ program: { in: chairedPrograms } });
-    // The department chair signs every proposal's cover memo and every defense's ใบรายงานผลการสอบ + บ.4
+    // The department chair signs every proposal's cover memo and every defense's ใบรายงานผลการสอบ + graduation memo
     if ((await getDepartmentChairUserId()) === userId) or.push({ submissionType: { in: ["PROPOSAL", "THESIS_DEFENSE"] } });
     where = { OR: or };
   }

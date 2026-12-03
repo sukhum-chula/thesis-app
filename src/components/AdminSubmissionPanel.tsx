@@ -10,6 +10,7 @@ import {
   toUserErrorMessage, formatUserName, FORM_FILE_ACCEPT, checkFormFile,
   B1_CHECKS, ADMIN_B1_EXTRA_CHECKS, ADMIN_STEP6_CHECKS, ADMIN_STEP8_CHECKS, ADMIN_STEP10_CHECKS, ADMIN_DEFENSE_FINANCE_CHECKS, ADMIN_DEFENSE_RELAY_CHECKS, ADMIN_DEFENSE_FORWARD_CHECKS,
   ADMIN_DEFENSE_RESULT_CHECKS, ADMIN_DEFENSE_SEND_CHECKS, freshUploadCutoff, defenseExamResult, VERY_GOOD_RESULT,
+  ADMIN_GRAD_MEMO_CHECKS, ADMIN_GRAD_SEND_CHECKS, SEMESTERS, guessSemester,
 } from "@/lib/utils";
 import { THESIS_STEP, PROPOSAL_STEP, financeStepOf, previousActiveStep, committeeRoster, isPerMemberForm } from "@/lib/workflowSteps";
 import { docxText } from "@/lib/docxText";
@@ -46,6 +47,8 @@ const ADMIN_STEP_FORMS: Record<string, Record<number, string[]>> = {
     [THESIS_STEP.ADMIN_RELAY]:        ["B2", "B3"],
     [THESIS_STEP.ADMIN_RESULT_CHECK]: ["EXAM_RESULT", "SIGNED", "VERY_GOOD_EVAL"],
     [THESIS_STEP.ADMIN_RESULT_SEND]:  ["EXAM_RESULT", "COVER_PAGE"], // both signed by the department chair, to deliver
+    [THESIS_STEP.ADMIN_GRAD_MEMO]:    ["GRADUATION_DOCS"],                    // the advisor-signed graduation documents
+    [THESIS_STEP.ADMIN_GRAD_SEND]:    ["GRADUATION_MEMO", "GRADUATION_DOCS"], // the chair-signed memo + the documents, to deliver
   },
 };
 
@@ -508,6 +511,10 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
   // chair signs) upload the cover page and confirm the email to the Faculty
   const isThesisResultCheckStep = sub?.submissionType === "THESIS_DEFENSE" && pendingStep$?.stepOrder === THESIS_STEP.ADMIN_RESULT_CHECK;
   const isThesisResultSendStep  = sub?.submissionType === "THESIS_DEFENSE" && pendingStep$?.stepOrder === THESIS_STEP.ADMIN_RESULT_SEND;
+  // After the advisor signs the student's graduation documents: check them + generate the graduation
+  // memo (GPAX/semester/year typed here), then (after the department chair signs) deliver + LessPaper
+  const isGradMemoStep = sub?.submissionType === "THESIS_DEFENSE" && pendingStep$?.stepOrder === THESIS_STEP.ADMIN_GRAD_MEMO;
+  const isGradSendStep = sub?.submissionType === "THESIS_DEFENSE" && pendingStep$?.stepOrder === THESIS_STEP.ADMIN_GRAD_SEND;
   // The ADMIN check that generates the finance form (PROPOSAL 2, THESIS_DEFENSE 4); approving sends the email
   const isFinanceReviewStep = (sub?.submissionType === "PROPOSAL" || sub?.submissionType === "THESIS_DEFENSE")
     && pendingStep$?.stepOrder === financeStepOf(sub?.submissionType) && pendingStep$?.role === "ADMIN";
@@ -521,14 +528,16 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
   // Steps that generate a บันทึกข้อความ (.docx, POST /api/submissions/[id]/cover-memo) and are gated on
   // its PDF (COVER_PAGE, unsigned — the department chair signs it at the next step): PROPOSAL step 8
   // and THESIS_DEFENSE step 9 (ขอส่งผลสอบวิทยานิพนธ์)
-  const isCoverStep = isProposalCoverStep || isThesisResultCheckStep;
+  // — and THESIS_DEFENSE step 14 (ขอเสนอรายชื่อผู้สำเร็จการศึกษา, POST …/graduation-memo, GRADUATION_MEMO)
+  const isCoverStep = isProposalCoverStep || isThesisResultCheckStep || isGradMemoStep;
+  const memoFormType = isGradMemoStep ? "GRADUATION_MEMO" : "COVER_PAGE";
   const uploadCutoff = sub && pendingStep$ ? freshUploadCutoff(sub.workflowSteps, sub.submissionType, pendingStep$.stepOrder) : null;
   const latestCover = (sub?.uploads ?? [])
-    .filter((u) => u.formType === "COVER_PAGE" && (uploadCutoff === null || new Date(u.uploadedAt).getTime() > uploadCutoff))
+    .filter((u) => u.formType === memoFormType && (uploadCutoff === null || new Date(u.uploadedAt).getTime() > uploadCutoff))
     .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())[0] ?? null;
   // PROPOSAL step 10 and THESIS_DEFENSE steps 4 and 11 need the package document stamped with the
   // Faculty's LessPaper receipt number (step 11 a new copy — freshUploadCutoff)
-  const isLessPaperStep = isProposalSendStep || isThesisRelayStep || isThesisResultSendStep;
+  const isLessPaperStep = isProposalSendStep || isThesisRelayStep || isThesisResultSendStep || isGradSendStep;
   const latestLessPaper = (sub?.uploads ?? [])
     .filter((u) => u.formType === "LESSPAPER_RECEIPT" && (uploadCutoff === null || new Date(u.uploadedAt).getTime() > uploadCutoff))
     .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())[0] ?? null;
@@ -546,6 +555,8 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
     : isThesisForwardStep ? ADMIN_DEFENSE_FORWARD_CHECKS
     : isThesisResultCheckStep ? ADMIN_DEFENSE_RESULT_CHECKS
     : isThesisResultSendStep ? ADMIN_DEFENSE_SEND_CHECKS
+    : isGradMemoStep ? ADMIN_GRAD_MEMO_CHECKS
+    : isGradSendStep ? ADMIN_GRAD_SEND_CHECKS
     : null;
   const [adminCheckState, setAdminCheckState] = useState<Record<string, boolean>>({});
   const adminAllChecked = !adminChecks || allChecked(adminChecks, adminCheckState);
@@ -555,8 +566,10 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
   // Generating the cover memo (.docx, downloaded — never stored) — PROPOSAL step 8 / THESIS_DEFENSE step 9
   const [memoBusy,     setMemoBusy]     = useState(false);
   const [memo,         setMemo]         = useState<{ url: string; name: string; at: Date } | null>(null);
+  // The graduation memo's values the system doesn't store — typed by the ADMIN (GPAX from the CR60)
+  const [gradMemoInput, setGradMemoInput] = useState(() => ({ gpax: "", ...guessSemester(new Date()) }));
   const approveBlocked = (isFinanceReviewStep && !latestFinanceAttach)
-    || (isCoverStep && !latestCover && !pendingFiles.COVER_PAGE)
+    || (isCoverStep && !latestCover && !pendingFiles[memoFormType])
     || (isLessPaperStep && !latestLessPaper && !pendingFiles.LESSPAPER_RECEIPT)
     || !adminAllChecked;
   const [approveNotes, setApproveNotes] = useState("");
@@ -739,7 +752,11 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
     setMemoBusy(true);
     setActionError(null);
     try {
-      const res = await fetch(`/api/submissions/${sub.id}/cover-memo`, { method: "POST" });
+      const res = isGradMemoStep
+        ? await fetch(`/api/submissions/${sub.id}/graduation-memo`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(gradMemoInput),
+          })
+        : await fetch(`/api/submissions/${sub.id}/cover-memo`, { method: "POST" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error ?? "สร้างบันทึกข้อความไม่สำเร็จ กรุณาลองอีกครั้ง");
@@ -747,7 +764,7 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
       const url = URL.createObjectURL(await res.blob());
       setMemo((prev) => {
         if (prev) URL.revokeObjectURL(prev.url);
-        return { url, name: `บันทึกข้อความ_${sub.studentCode ?? sub.id}.docx`, at: new Date() };
+        return { url, name: `${isGradMemoStep ? "บันทึกขอเสนอรายชื่อผู้สำเร็จ" : "บันทึกข้อความ"}_${sub.studentCode ?? sub.id}.docx`, at: new Date() };
       });
     } catch (err) {
       setActionError(toUserErrorMessage(err, "สร้างบันทึกข้อความไม่สำเร็จ กรุณาลองอีกครั้ง"));
@@ -1153,7 +1170,7 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
         <div className="space-y-4">
 
           {/* Task description card — numbered instructions for special admin steps */}
-          {!sub.cancelRequested && isMyTurn && sub.status !== "REJECTED" && (isThesisRelayStep || isThesisForwardStep || isThesisResultCheckStep || isThesisResultSendStep
+          {!sub.cancelRequested && isMyTurn && sub.status !== "REJECTED" && (isThesisRelayStep || isThesisForwardStep || isThesisResultCheckStep || isThesisResultSendStep || isGradMemoStep || isGradSendStep
             || (sub.submissionType === "PROPOSAL" && (isFinanceReviewStep || isProposalVerifyStep || isProposalCoverStep || isProposalSendStep))) && (
             <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
               <div className="flex items-center gap-2">
@@ -1214,6 +1231,20 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
                     </div>
                   )}
                 </>
+              ) : isGradMemoStep ? (
+                <ol className="list-decimal list-inside space-y-1.5 pl-1 text-sm text-gray-700">
+                  <li>ตรวจสอบแบบตรวจสอบเอกสารเพื่อประกอบการสำเร็จการศึกษาที่อาจารย์ที่ปรึกษาลงนามแล้ว และเอกสารแนบทั้ง 4 รายการ (รวมถึงหลักฐานการทดสอบภาษาอังกฤษ)</li>
+                  <li>กรอกแต้มเฉลี่ยสะสม (GPAX) จาก CR60 ภาคการศึกษา และปีการศึกษา แล้วกดสร้างบันทึกข้อความ (.docx)</li>
+                  <li>ตรวจสอบข้อมูลที่มีแถบสีเหลือง ลบแถบสีเหลืองออก แล้วแปลงเป็น PDF</li>
+                  <li>เลือกไฟล์ PDF ด้านล่าง</li>
+                  <li>ทำเครื่องหมายรายการตรวจสอบ แล้วกดอนุมัติ — ระบบจะแจ้งหัวหน้าภาควิชาให้ลงนาม</li>
+                </ol>
+              ) : isGradSendStep ? (
+                <ol className="list-decimal list-inside space-y-1.5 pl-1 text-sm text-gray-700">
+                  <li>นำส่งบันทึกข้อความที่หัวหน้าภาควิชาลงนามแล้ว พร้อมแบบตรวจสอบเอกสารฯ และเอกสารแนบไปยังคณะวิศวกรรมศาสตร์</li>
+                  <li>เลือกไฟล์เอกสารที่มีเลขรับโดยคณะผ่านระบบ LessPaper</li>
+                  <li>ทำเครื่องหมายรายการตรวจสอบ แล้วกดอนุมัติ — การสอบวิทยานิพนธ์จะเสร็จสมบูรณ์ และระบบจะแจ้งนิสิตทางอีเมล</li>
+                </ol>
               ) : isThesisResultSendStep ? (
                 <ol className="list-decimal list-inside space-y-1.5 pl-1 text-sm text-gray-700">
                   <li>นำส่งใบรายงานผลการสอบที่หัวหน้าภาควิชาลงนามแล้ว พร้อมบันทึกข้อความไปยังคณะวิศวกรรมศาสตร์</li>
@@ -1269,10 +1300,42 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
                         </SectionLabel>
                         <div className="space-y-2 mb-2">
                           <p className="text-sm text-gray-600">
-                            กดสร้างบันทึกข้อความ{isThesisResultCheckStep ? " (ขอส่งผลสอบวิทยานิพนธ์)" : ""} ระบบจะกรอกข้อมูลจากคำร้องนี้ให้ แล้วดาวน์โหลดไฟล์ Word (.docx)
-                            ตรวจสอบ แปลงเป็น PDF แล้วเลือกไฟล์ด้านล่าง (ยังไม่ต้องลงนาม) หัวหน้าภาควิชาจะลงนามในขั้นตอนถัดไป:{" "}
+                            กดสร้างบันทึกข้อความ{isThesisResultCheckStep ? " (ขอส่งผลสอบวิทยานิพนธ์)" : isGradMemoStep ? " (ขอเสนอรายชื่อผู้สำเร็จการศึกษา)" : ""} ระบบจะกรอกข้อมูลจากคำร้องนี้ให้ แล้วดาวน์โหลดไฟล์ Word (.docx)
+                            {isGradMemoStep ? " ข้อมูลที่ระบบกรอกให้มีแถบสีเหลือง — ตรวจสอบ แล้วลบแถบสีเหลืองออกก่อนแปลงเป็น PDF" : " ตรวจสอบ แปลงเป็น PDF"} แล้วเลือกไฟล์ด้านล่าง (ยังไม่ต้องลงนาม) หัวหน้าภาควิชาจะลงนามในขั้นตอนถัดไป:{" "}
                             <span className="font-semibold">{deptChair ? <span translate="no">{formatUserName(deptChair)}</span> : "ยังไม่ได้กำหนด (ตั้งค่าได้ที่แท็บ \"ตั้งค่าระบบ\")"}</span>
                           </p>
+                          {isGradMemoStep && (
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-gray-50 border border-gray-200 rounded-xl p-4">
+                              <label className="block">
+                                <span className="block text-sm font-medium text-gray-700 mb-1">แต้มเฉลี่ยสะสม (GPAX) <span className="text-red-500">*</span></span>
+                                <input
+                                  type="text" inputMode="decimal" placeholder="เช่น 3.25"
+                                  value={gradMemoInput.gpax}
+                                  onChange={(e) => setGradMemoInput((p) => ({ ...p, gpax: e.target.value }))}
+                                  className={INPUT}
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="block text-sm font-medium text-gray-700 mb-1">ภาคการศึกษา</span>
+                                <select
+                                  value={gradMemoInput.semester}
+                                  onChange={(e) => setGradMemoInput((p) => ({ ...p, semester: e.target.value }))}
+                                  className={INPUT}
+                                >
+                                  {SEMESTERS.map((s) => <option key={s} value={s}>{s}</option>)}
+                                </select>
+                              </label>
+                              <label className="block">
+                                <span className="block text-sm font-medium text-gray-700 mb-1">ปีการศึกษา (พ.ศ.)</span>
+                                <input
+                                  type="text" inputMode="numeric" placeholder="เช่น 2568"
+                                  value={gradMemoInput.academicYear}
+                                  onChange={(e) => setGradMemoInput((p) => ({ ...p, academicYear: e.target.value }))}
+                                  className={INPUT}
+                                />
+                              </label>
+                            </div>
+                          )}
                           {memo && (
                             <div className="border-2 border-green-200 bg-green-50 rounded-xl p-4 space-y-3">
                               <p className="flex items-center gap-1.5 text-sm font-semibold text-green-800">
@@ -1285,8 +1348,23 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
                                 <dd className="text-gray-800">{sub.studentCode ?? student?.studentId ?? "—"}</dd>
                                 <dt className="text-gray-500">หลักสูตร</dt>
                                 <dd className="text-gray-800">{(sub.program && PROGRAM_LABELS[sub.program]) || "—"}</dd>
-                                <dt className="text-gray-500">หัวข้อ</dt>
-                                <dd className="text-gray-800" translate="no">{sub.title || "—"}</dd>
+                                {isGradMemoStep ? (
+                                  <>
+                                    <dt className="text-gray-500">ภาคการศึกษา</dt>
+                                    <dd className="text-gray-800">{gradMemoInput.semester} ปีการศึกษา {gradMemoInput.academicYear}</dd>
+                                    <dt className="text-gray-500">GPAX</dt>
+                                    <dd className="text-gray-800">{gradMemoInput.gpax}</dd>
+                                    <dt className="text-gray-500">ผลการสอบ</dt>
+                                    <dd className="text-gray-800">{defenseExamResult(sub.workflowSteps) ?? "—"}</dd>
+                                    <dt className="text-gray-500">อาจารย์ที่ปรึกษา</dt>
+                                    <dd className="text-gray-800" translate="no">{advisor ? formatUserName(advisor) : "—"}</dd>
+                                  </>
+                                ) : (
+                                  <>
+                                    <dt className="text-gray-500">หัวข้อ</dt>
+                                    <dd className="text-gray-800" translate="no">{sub.title || "—"}</dd>
+                                  </>
+                                )}
                                 <dt className="text-gray-500">วันที่</dt>
                                 <dd className="text-gray-800">{memo.at.toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" })}</dd>
                                 <dt className="text-gray-500">ผู้ลงนาม</dt>
@@ -1316,11 +1394,11 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
                         </div>
                         <FileUploader
                           submissionId={sub.id}
-                          formType="COVER_PAGE"
+                          formType={memoFormType}
                           slotLabel={latestCover ? "ไฟล์ใหม่จะแทนที่ไฟล์ปัจจุบัน" : undefined}
                           existingUpload={latestCover}
-                          selectedFile={pendingFiles.COVER_PAGE ?? null}
-                          onFileSelect={(f) => pickPending("COVER_PAGE", f)}
+                          selectedFile={pendingFiles[memoFormType] ?? null}
+                          onFileSelect={(f) => pickPending(memoFormType, f)}
                         />
                       </div>
                     )}
@@ -1346,6 +1424,7 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
                         checks={adminChecks}
                         value={adminCheckState}
                         onChange={setAdminCheckState}
+                        ungrouped={isGradSendStep}
                       />
                     )}
                     <NotesField value={approveNotes} onChange={setApproveNotes} />
@@ -1359,6 +1438,11 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
                         เมื่อกดอนุมัติ ระบบจะแจ้งหัวหน้าภาควิชาให้ลงนามใน{isThesisResultCheckStep ? "ใบรายงานผลการสอบและ" : ""}บันทึกข้อความ
                       </p>
                     )}
+                    {isGradSendStep && (
+                      <p className="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
+                        เมื่อกดอนุมัติ การสอบวิทยานิพนธ์จะเสร็จสมบูรณ์ และระบบจะแจ้งนิสิตทางอีเมล
+                      </p>
+                    )}
                     {isProposalSendStep && (
                       <p className="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
                         เมื่อกดอนุมัติ การสอบโครงร่างวิทยานิพนธ์จะเสร็จสมบูรณ์ และนิสิตจะสามารถยื่นขอสอบวิทยานิพนธ์ต่อได้
@@ -1369,7 +1453,7 @@ export function AdminSubmissionPanel({ submissionId, onDeleted }: { submissionId
                         <Info className="w-3.5 h-3.5 shrink-0" />
                         {isFinanceReviewStep && !latestFinanceAttach
                           ? "ต้องสร้างเอกสารการเงินก่อนจึงจะอนุมัติได้"
-                          : isCoverStep && !latestCover && !pendingFiles.COVER_PAGE
+                          : isCoverStep && !latestCover && !pendingFiles[memoFormType]
                           ? "ต้องเลือกไฟล์บันทึกข้อความก่อนจึงจะอนุมัติได้"
                           : isLessPaperStep && !latestLessPaper && !pendingFiles.LESSPAPER_RECEIPT
                           ? "ต้องเลือกไฟล์เอกสารที่มีเลขรับจากระบบ LessPaper ก่อนจึงจะอนุมัติได้"

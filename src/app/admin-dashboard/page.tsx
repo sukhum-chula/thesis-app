@@ -208,6 +208,12 @@ export default function AdminDashboard() {
               } else if (sub.submissionType === "THESIS_DEFENSE" && step?.stepOrder === THESIS_STEP.ADMIN_RESULT_SEND) {
                 taskLabel = "นำส่งใบรายงานผลการสอบพร้อมบันทึกข้อความไปคณะ และอัปโหลดเอกสารเลขรับ LessPaper";
                 taskIcon  = <Upload className="w-3.5 h-3.5 text-orange-500 shrink-0" />;
+              } else if (sub.submissionType === "THESIS_DEFENSE" && step?.stepOrder === THESIS_STEP.ADMIN_GRAD_MEMO) {
+                taskLabel = "ตรวจสอบเอกสารสำเร็จการศึกษา สร้างบันทึกข้อความขอเสนอรายชื่อผู้สำเร็จการศึกษา และอนุมัติ";
+                taskIcon  = <Upload className="w-3.5 h-3.5 text-orange-500 shrink-0" />;
+              } else if (sub.submissionType === "THESIS_DEFENSE" && step?.stepOrder === THESIS_STEP.ADMIN_GRAD_SEND) {
+                taskLabel = "นำส่งเอกสารสำเร็จการศึกษาไปคณะ และอัปโหลดเอกสารเลขรับ LessPaper";
+                taskIcon  = <Upload className="w-3.5 h-3.5 text-orange-500 shrink-0" />;
               } else if (sub.submissionType === "PROPOSAL" && step?.stepOrder === PROPOSAL_STEP.ADMIN_COVER) {
                 taskLabel = "ตรวจสอบเอกสารทั้งหมด และอัปโหลดบันทึกข้อความส่งคณะฯ";
                 taskIcon  = <Upload className="w-3.5 h-3.5 text-orange-500 shrink-0" />;

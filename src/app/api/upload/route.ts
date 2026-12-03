@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   if (!file || !submissionId || !formType)
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
 
-  const ALLOWED_FORM_TYPES = ["B1", "B1A", "B1B", "B1C", "B1D", "B2", "B3", "B4", "THESIS", "SIGNED", "FINANCE_DOC", "FINANCE_ATTACH", "EXAM_RESULT", "INVITE_LETTER", "VERY_GOOD_EVAL", "COVER_PAGE", "LESSPAPER_RECEIPT"];
+  const ALLOWED_FORM_TYPES = ["B1", "B1A", "B1B", "B1C", "B1D", "B2", "B3", "B4", "THESIS", "SIGNED", "FINANCE_DOC", "FINANCE_ATTACH", "EXAM_RESULT", "INVITE_LETTER", "VERY_GOOD_EVAL", "COVER_PAGE", "LESSPAPER_RECEIPT", "GRADUATION_DOCS", "GRADUATION_MEMO"];
   if (!ALLOWED_FORM_TYPES.includes(formType))
     return NextResponse.json({ error: "Invalid form type" }, { status: 400 });
 
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     if (!isDocx || !/\.docx$/i.test(file.name))
       return NextResponse.json({ error: "อนุญาตเฉพาะไฟล์ Word (.docx)" }, { status: 400 });
     ext = "docx";
-  } else if (formType === "B1") {
+  } else if (formType === "B1" || formType === "GRADUATION_DOCS" || formType === "GRADUATION_MEMO") {
     if (!isPdf) return NextResponse.json({ error: "อนุญาตเฉพาะไฟล์ PDF" }, { status: 400 });
     ext = "pdf";
   } else {
@@ -88,7 +88,9 @@ export async function POST(req: NextRequest) {
   // step 2), the cover memo (บันทึกข้อความ ขอส่งผลสอบ) is the result-check step's (THESIS_STEP.ADMIN_RESULT_CHECK,
   // shown as step 9; the department chair uploads the signed copy at DEPT_CHAIR_RESULT, step 10), and the LessPaper document is the relay step's (THESIS_STEP.ADMIN_RELAY, step 4), the
   // and the
-  // result-send step's (shown as step 11)
+  // result-send step's (shown as step 11) and the graduation-send step's (THESIS_STEP.ADMIN_GRAD_SEND,
+  // shown as step 16); the graduation memo is THESIS_STEP.ADMIN_GRAD_MEMO's (shown as step 14; the
+  // department chair uploads the signed copy at DEPT_CHAIR_GRAD, step 15)
   // — the 8.x sub-step group absorbs a co-advisor, so those labels never shift.
   const ADMIN_ONLY_AT_STEP: Record<string, Record<string, { steps: number[]; label: string; deptChairSteps?: number[] }>> = {
     PROPOSAL: {
@@ -99,7 +101,8 @@ export async function POST(req: NextRequest) {
     THESIS_DEFENSE: {
       FINANCE_ATTACH: { steps: [THESIS_STEP.ADMIN_CHECK], label: `เอกสารการเงินของคำร้องสอบวิทยานิพนธ์อัปโหลดได้โดยเจ้าหน้าที่ในขั้นตอนที่ ${THESIS_STEP.ADMIN_CHECK} เท่านั้น` },
       COVER_PAGE:     { steps: [THESIS_STEP.ADMIN_RESULT_CHECK], deptChairSteps: [THESIS_STEP.DEPT_CHAIR_RESULT], label: "บันทึกข้อความอัปโหลดได้โดยเจ้าหน้าที่ในขั้นตอนที่ 9 และหัวหน้าภาควิชาในขั้นตอนที่ 10 เท่านั้น" },
-      LESSPAPER_RECEIPT: { steps: [THESIS_STEP.ADMIN_RELAY, THESIS_STEP.ADMIN_RESULT_SEND], label: "เอกสารที่มีเลขรับจากระบบ LessPaper อัปโหลดได้โดยเจ้าหน้าที่ในขั้นตอนที่ 4 และ 11 เท่านั้น" },
+      LESSPAPER_RECEIPT: { steps: [THESIS_STEP.ADMIN_RELAY, THESIS_STEP.ADMIN_RESULT_SEND, THESIS_STEP.ADMIN_GRAD_SEND], label: "เอกสารที่มีเลขรับจากระบบ LessPaper อัปโหลดได้โดยเจ้าหน้าที่ในขั้นตอนที่ 4, 11 และ 16 เท่านั้น" },
+      GRADUATION_MEMO: { steps: [THESIS_STEP.ADMIN_GRAD_MEMO], deptChairSteps: [THESIS_STEP.DEPT_CHAIR_GRAD], label: "บันทึกข้อความขอเสนอรายชื่อผู้สำเร็จการศึกษาอัปโหลดได้โดยเจ้าหน้าที่ในขั้นตอนที่ 14 และหัวหน้าภาควิชาในขั้นตอนที่ 15 เท่านั้น" },
     },
   };
   const adminOnly = ADMIN_ONLY_AT_STEP[subCheck.submissionType ?? "PROPOSAL"]?.[formType];
@@ -113,6 +116,23 @@ export async function POST(req: NextRequest) {
       (!!adminOnly.deptChairSteps?.includes(cur) && (await getDepartmentChairUserId()) === session.user.id));
     if (!allowed)
       return NextResponse.json({ error: adminOnly.label }, { status: 400 });
+  }
+
+  // THESIS_DEFENSE graduation documents: the student uploads them at THESIS_STEP.STUDENT_GRAD_DOCS
+  // (shown as step 12), the advisor the copy with the cover form signed at ADVISOR_GRAD_SIGN (step 13).
+  // When the advisor rejects (step 13 REJECTED), the student uploads the corrected file before resubmitting.
+  if (formType === "GRADUATION_DOCS") {
+    const active = await prisma.workflowStep.findFirst({
+      where: { submissionId, status: { in: ["PENDING", "REJECTED"] } }, orderBy: { stepOrder: "asc" }, select: { stepOrder: true, status: true },
+    });
+    const cur = active?.stepOrder ?? -1;
+    const isStudent = subCheck.studentId === session.user.id;
+    const allowed = subCheck.submissionType === "THESIS_DEFENSE" && (
+      (subCheck.status === "IN_PROGRESS" && cur === THESIS_STEP.STUDENT_GRAD_DOCS && isStudent) ||
+      (subCheck.status === "REJECTED" && active?.status === "REJECTED" && cur === THESIS_STEP.ADVISOR_GRAD_SIGN && isStudent) ||
+      (subCheck.status === "IN_PROGRESS" && cur === THESIS_STEP.ADVISOR_GRAD_SIGN && subCheck.advisorId === session.user.id));
+    if (!allowed)
+      return NextResponse.json({ error: "เอกสารสำเร็จการศึกษาอัปโหลดได้โดยนิสิตในขั้นตอนที่ 12 และอาจารย์ที่ปรึกษาในขั้นตอนที่ 13 เท่านั้น" }, { status: 400 });
   }
 
   // Per-member forms (the defense's บ.3, one signed copy per committee member) must name a member

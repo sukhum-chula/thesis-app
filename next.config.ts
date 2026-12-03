@@ -30,6 +30,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/submissions/*/finance-attach": ["./templates/**/*"],
     "/api/submissions/*/cover-memo": ["./templates/**/*"],
+    "/api/submissions/*/graduation-memo": ["./templates/**/*"],
   },
   async headers() {
     return [
